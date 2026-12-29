@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>10이 되는 더하기 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
+    background: rgba(255,248,230,.94); border: .3cqw solid #fffdf4; border-radius: 999px;
+    padding: .5cqw 1.8cqw; box-shadow: 0 .5cqw 1.4cqw rgba(122,84,40,.16); }
+
+  .play { flex: 1; display: flex; flex-direction: column; gap: 1.4cqw;
+    margin-top: 1.4cqw; min-height: 0; }
+  .board {
+    position: relative; flex: 1; min-height: 0;
+    background: #fff8e6; border: .6cqw solid #fffdf4; border-radius: 3cqw;
+    box-shadow: 0 1cqw 2.6cqw rgba(122,84,40,.20), inset 0 0 0 .5cqw #fdf0d5;
+    padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; gap: 1.1cqw;
+  }
+  .board .stamp { right: 2cqw; top: 1.2cqw; }
+
+  /* 그림 영역 */
+  .picture { flex: 1; min-height: 0; display: flex; align-items: stretch;
+    justify-content: center; gap: 1.6cqw; }
+  .plate {
+    position: relative; flex: 1; border-radius: 3cqw;
+    border: .55cqw solid #fffdf4;
+    box-shadow: 0 .7cqw 1.8cqw rgba(122,84,40,.16), inset 0 0 0 .6cqw rgba(255,255,255,.55);
+    display: flex; align-items: center; justify-content: center;
+    padding: 2.6cqw 1.6cqw 1.4cqw;
+  }
+  .plate.red  { background: #ffe3e3; }
+  .plate.blue { background: #dcefff; }
+  .plate.empty-plate { background: #eef6ff; border: .55cqw dashed #8fc1ee; }
+  .plate .badge {
+    position: absolute; left: 1.2cqw; top: 1cqw;
+    min-width: max(56px, 4.6cqw); min-height: max(56px, 4.6cqw); padding: .2cqw 1.2cqw;
+    display: flex; align-items: center; justify-content: center;
+    background: #fffdf4; border: .35cqw solid #f0dcb4; border-radius: 999px;
+    font-size: max(30px, 2.9cqw); font-weight: 900; color: #5d3d1e;
+    box-shadow: 0 .45cqw 1.1cqw rgba(122,84,40,.18); z-index: 3;
+  }
+  .plate.red .badge { color: #c0392b; }
+  .plate.blue .badge, .plate.empty-plate .badge { color: #2e6db4; }
+  .big-q { font-size: max(84px, 8.4cqw); font-weight: 900; color: #8fc1ee;
+    text-shadow: 0 .3cqw 0 #fffdf4; line-height: 1; }
+  .op-sign { align-self: center; font-size: max(64px, 6.4cqw); font-weight: 900;
+    color: #e08a3c; text-shadow: 0 .3cqw 0 #fffdf4; line-height: 1; }
+  .berries { display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: .8cqw 1.2cqw; max-width: 100%; }
+  .berry-wrap { position: relative; width: 4.6cqw; min-width: 68px; cursor: pointer;
+    touch-action: manipulation; }
+  .berry-wrap img { width: 100%; display: block; pointer-events: none;
+    filter: drop-shadow(0 .35cqw .35cqw rgba(122,84,40,.28)); }
+  .berry-wrap .count-badge {
+    position: absolute; left: -.9cqw; top: -.9cqw; z-index: 2;
+    width: max(46px, 3.6cqw); height: max(46px, 3.6cqw); border-radius: 50%;
+    background: #43a047; color: #fff; border: .35cqw solid #fffdf4;
+    display: none; align-items: center; justify-content: center;
+    font-size: max(27px, 2.5cqw); font-weight: 900;
+    box-shadow: 0 .4cqw 1cqw rgba(70,130,70,.35);
+  }
+  .berry-wrap.counted .count-badge { display: flex; }
+  .berry-wrap.counted img { outline: .45cqw solid #81c784; outline-offset: .2cqw;
+    border-radius: 2cqw; }
+
+  /* 텐프레임: 5칸 × 2줄 */
+  .tenframe { align-self: center; display: grid;
+    grid-template-columns: repeat(5, 11.5cqw); grid-template-rows: repeat(2, 9.2cqw);
+    gap: .9cqw; }
+  .tf-cell { position: relative; border-radius: 2cqw; cursor: pointer;
+    border: .5cqw solid #fffdf4; background: #ffe3e3;
+    box-shadow: 0 .6cqw 1.4cqw rgba(122,84,40,.16), inset 0 0 0 .5cqw rgba(255,255,255,.55);
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation; }
+  .tf-cell.empty { background: #eef6ff; border: .5cqw dashed #8fc1ee; }
+  .tf-cell.filled-blue { background: #dcefff; }
+  .tf-cell img { height: 78%; display: block; pointer-events: none;
+    filter: drop-shadow(0 .3cqw .3cqw rgba(122,84,40,.28)); }
+  .tf-cell .count-badge {
+    position: absolute; left: -.7cqw; top: -.7cqw; z-index: 2;
+    width: max(46px, 3.6cqw); height: max(46px, 3.6cqw); border-radius: 50%;
+    background: #43a047; color: #fff; border: .35cqw solid #fffdf4;
+    display: none; align-items: center; justify-content: center;
+    font-size: max(27px, 2.5cqw); font-weight: 900;
+    box-shadow: 0 .4cqw 1cqw rgba(70,130,70,.35);
+  }
+  .tf-cell.counted .count-badge { display: flex; }
+  .tf-cell.counted { outline: .45cqw solid #81c784; outline-offset: .15cqw; }
+
+  /* 식 영역: a + ? = 10 */
+  .equation { display: flex; align-items: center; justify-content: center; gap: 1.8cqw;
+    min-height: max(96px, 9cqw); }
+  .eq-num { min-width: max(84px, 8.4cqw); min-height: max(84px, 8.4cqw);
+    display: flex; align-items: center; justify-content: center;
+    background: #fffdf4; border: .45cqw solid #f0dcb4; border-radius: 2.2cqw;
+    font-size: max(58px, 6cqw); font-weight: 900; color: #5d3d1e;
+    box-shadow: 0 .6cqw 1.4cqw rgba(122,84,40,.16); padding: 0 1cqw; }
+  .eq-num.red { color: #c0392b; }
+  .eq-op { font-size: max(56px, 5.6cqw); font-weight: 900; color: #e08a3c;
+    text-shadow: 0 .25cqw 0 #fffdf4; line-height: 1; }
+  .eq-answer { background: #eef6ff; border: .5cqw dashed #8fc1ee; color: #2e6db4; }
+  .eq-answer.solved { background: #c8e6c9; border: .5cqw solid #43a047; color: #2e7d32; }
+
+  .action-row { min-height: max(84px, 8.2cqw); display: flex; align-items: center;
+    justify-content: center; gap: 1.6cqw; }
+  .next-btn {
+    display: none; min-width: 36cqw; min-height: max(80px, 7.2cqw);
+    border-radius: 999px; cursor: pointer; border: .5cqw solid #fffdf4;
+    background: #66bb6a; color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900;
+    box-shadow: 0 .8cqw 1.8cqw rgba(70,130,70,.32);
+  }
+  .next-btn.show { display: block; }
+  .choices { display: flex; gap: 1.6cqw; justify-content: center; }
+  .choices.hide { display: none; }
+  .choice {
+    flex: 0 0 22cqw; min-height: max(84px, 8.2cqw); border-radius: 2.4cqw; cursor: pointer;
+    border: .5cqw solid #fffdf4; font-family: inherit;
+    font-size: max(50px, 5.2cqw); font-weight: 900; color: #5d3d1e;
+    box-shadow: 0 .7cqw 1.6cqw rgba(122,84,40,.20);
+  }
+  .choice:active { transform: translateY(.25cqw); }
+  .choice:nth-child(1) { background: #ffd9e3; }
+  .choice:nth-child(2) { background: #fff3d6; }
+  .choice:nth-child(3) { background: #d8f0d0; }
+  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="index.html">◀ 수학 메뉴</a>
+      <span class="title-pill">🤝 10이 되는 더하기</span>
+      <span class="spacer"></span>
+      <span class="stars" id="stars">⭐ 0</span>
+      <span data-sound-slot></span>
+    </div>
+
+    <div class="play">
+      <section class="board" aria-label="10이 되는 더하기 그림">
+        <div class="msg" id="msg">몇 개 더 있어야 10개가 될까요?</div>
+        <div class="picture" id="picture"></div>
+        <div class="equation" id="equation" aria-label="식"></div>
+        <div class="stamp" id="stamp">✓</div>
+      </section>
+
+      <div class="action-row">
+        <div class="choices" id="choices" aria-label="숫자 고르기"></div>
+        <button type="button" class="next-btn" id="next">다음 문제 ▶</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../shared/strawberry.js"></script>
+<script src="../shared/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var msgEl = document.getElementById("msg");
+  var pictureEl = document.getElementById("picture");
+  var equationEl = document.getElementById("equation");
+  var choicesEl = document.getElementById("choices");
+  var nextBtn = document.getElementById("next");
+  var starsEl = document.getElementById("stars");
+  var stampEl = document.getElementById("stamp");
+
+  var a = 0, answer = 0;     /* a + answer = 10, 둘 다 1~9 */
+  var phase = "ask";         /* ask -> done */
+  var retries = 0;
+  var stars = 0;
+  var lastA = 0;
+  var countedOrder = [];     /* 톡 눌러 센 대상 순서 */
+
+  var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
+
+  function tenFrameOn() { return !!TD.settings.tenFrame; }
+
+  /* ---------- 문제 만들기: 1~9 + 짝꿍 수 = 10, 같은 수 연속 방지 ---------- */
+  function makeProblem() {
+    var guard = 0;
+    do {
+      a = TD.randInt(1, 9);
+    } while (a === lastA && guard++ < 20);
+    lastA = a;
+    answer = 10 - a;
+  }
+
+  /* ---------- 톡 눌러 세기 ---------- */
+  function toggleCount(el, badge) {
+    if (phase !== "ask") return;
+    var at = countedOrder.indexOf(el);
+    if (at >= 0) {
+      countedOrder.splice(at, 1);
+      el.classList.remove("counted");
+    } else {
+      countedOrder.push(el);
+      el.classList.add("counted");
+    }
+    countedOrder.forEach(function (w, i) {
+      w.querySelector(".count-badge").textContent = String(i + 1);
+    });
+    TD.playSound("tap");
+  }
+  function countBadge() {
+    var badge = document.createElement("span");
+    badge.className = "count-badge";
+    return badge;
+  }
+  function berryImg() {
+    var img = document.createElement("img");
+    img.src = window.STRAWBERRY_SRC;
+    img.alt = "";
+    img.draggable = false;
+    return img;
+  }
+
+  /* ---------- 그림: 텐프레임 OFF = 딸기 접시, ON = 10칸 틀 ---------- */
+  function plateEl(cls, badgeText) {
+    var plate = document.createElement("div");
+    plate.className = "plate " + cls;
+    var badge = document.createElement("div");
+    badge.className = "badge";
+    badge.textContent = badgeText;
+    plate.appendChild(badge);
+    return plate;
+  }
+  function berriesBox(n) {
+    var box = document.createElement("div");
+    box.className = "berries";
+    for (var i = 0; i < n; i++) {
+      var wrap = document.createElement("div");
+      wrap.className = "berry-wrap";
+      var badge = countBadge();
+      wrap.appendChild(berryImg());
+      wrap.appendChild(badge);
+      (function (w, bd) {
+        w.addEventListener("click", function () { toggleCount(w, bd); });
+      })(wrap, badge);
+      box.appendChild(wrap);
+    }
+    return box;
+  }
+  function buildPlates(solved) {
+    var left = plateEl("red", String(a));
+    left.appendChild(berriesBox(a));
+    pictureEl.appendChild(left);
+    var plus = document.createElement("div");
+    plus.className = "op-sign";
+    plus.textContent = "＋";
+    plus.setAttribute("aria-hidden", "true");
+    pictureEl.appendChild(plus);
+    var right = plateEl(solved ? "blue" : "empty-plate", solved ? String(answer) : "?");
+    if (solved) {
+      right.appendChild(berriesBox(answer));
+    } else {
+      var q = document.createElement("div");
+      q.className = "big-q";
+      q.textContent = "?";
+      q.setAttribute("aria-hidden", "true");
+      right.appendChild(q);
+    }
+    pictureEl.appendChild(right);
+  }
+  function buildTenFrame(solved) {
+    var frame = document.createElement("div");
+    frame.className = "tenframe";
+    frame.setAttribute("aria-label", "10칸 틀");
+    for (var i = 0; i < 10; i++) {
+      var cell = document.createElement("div");
+      var filled = i < a;
+      cell.className = "tf-cell" + (filled ? "" : solved ? " filled-blue" : " empty");
+      if (filled || solved) cell.appendChild(berryImg());
+      var badge = countBadge();
+      cell.appendChild(badge);
+      /* 빈칸을 눌러 세는 것이 핵심 — 채운 칸도 셀 수 있게 모두 허용 */
+      (function (c, bd) {
+        c.addEventListener("click", function () { toggleCount(c, bd); });
+      })(cell, badge);
+      frame.appendChild(cell);
+    }
+    pictureEl.appendChild(frame);
+  }
+  function buildPicture(solved) {
+    pictureEl.innerHTML = "";
+    countedOrder = [];
+    if (tenFrameOn()) buildTenFrame(solved);
+    else buildPlates(solved);
+  }
+
+  function buildEquation(solved) {
+    equationEl.innerHTML = "";
+    function num(text, cls) {
+      var d = document.createElement("div");
+      d.className = "eq-num" + (cls ? " " + cls : "");
+      d.textContent = text;
+      return d;
+    }
+    function sign(text) {
+      var d = document.createElement("div");
+      d.className = "eq-op";
+      d.textContent = text;
+      return d;
+    }
+    equationEl.appendChild(num(String(a), "red"));
+    equationEl.appendChild(sign("＋"));
+    var ans = num(solved ? String(answer) : "?", "eq-answer" + (solved ? " solved pop" : ""));
+    ans.id = "eq-answer";
+    equationEl.appendChild(ans);
+    equationEl.appendChild(sign("="));
+    equationEl.appendChild(num("10"));
+  }
+
+  /* ---------- 숫자 고르기 ---------- */
+  function showChoices() {
+    choicesEl.innerHTML = "";
+    TD.adjacentChoices(answer).forEach(function (value) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.textContent = String(value);
+      btn.addEventListener("click", function () { choose(value, btn); });
+      choicesEl.appendChild(btn);
+    });
+  }
+  function choose(value, btn) {
+    if (phase !== "ask") return;
+    if (value !== answer) {
+      retries++;
+      msgEl.textContent = tenFrameOn()
+        ? "다시 세어봐요 🔍 빈칸을 톡톡 눌러 세어봐요"
+        : "다시 세어봐요 🔍 10개가 되려면 몇 개 더 필요할까요?";
+      TD.playSound("wrong");
+      btn.classList.remove("wiggle"); void btn.offsetWidth;
+      btn.classList.add("wiggle");
+      return;
+    }
+    phase = "done";
+    btn.classList.add("correct");
+    stars++;
+    starsEl.textContent = "⭐ " + stars;
+    buildPicture(true);   /* 빈칸/빈 접시가 채워져 10개 완성 */
+    buildEquation(true);
+    stampEl.classList.remove("show"); void stampEl.offsetWidth;
+    stampEl.classList.add("show");
+    var praise = PRAISE[TD.randInt(0, PRAISE.length - 1)];
+    msgEl.textContent = praise + " " + a + "＋" + answer + "=10, " +
+      a + "의 짝꿍 수는 " + answer + "예요! 🤝";
+    TD.playSound("correct");
+    TD.addRecord({
+      activity: "10이 되는 더하기",
+      range: a + "+□=10 · 텐프레임 " + (tenFrameOn() ? "켜짐" : "꺼짐"),
+      total: 1,
+      firstTryCorrect: retries === 0 ? 1 : 0,
+      retries: retries,
+      completed: 1
+    });
+    choicesEl.classList.add("hide");
+    nextBtn.classList.add("show");
+  }
+
+  function newProblem() {
+    makeProblem();
+    phase = "ask";
+    retries = 0;
+    stampEl.classList.remove("show");
+    nextBtn.classList.remove("show");
+    choicesEl.classList.remove("hide");
+    buildPicture(false);
+    buildEquation(false);
+    showChoices();
+    msgEl.textContent = tenFrameOn()
+      ? "10칸 중 " + a + "칸이 채워졌어요. 빈칸은 몇 칸이에요?"
+      : "딸기 " + a + "개예요. 몇 개 더 있어야 10개가 될까요? 🍓";
+  }
+
+  nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
+
+  TD.init({ onSettingsChanged: function () { lastA = 0; newProblem(); } });
+  newProblem();
+})();
+</script>
+</body>
+</html>
