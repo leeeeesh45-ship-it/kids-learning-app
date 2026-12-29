@@ -6,44 +6,56 @@
 <title>토닥토닥 한글·숫자 놀이터</title>
 <link rel="stylesheet" href="shared/style.css">
 <style>
-  .intro { align-items: center; justify-content: center; gap: 2.6cqw; text-align: center; }
-  .intro h1 {
-    font-size: max(56px, 7.2cqw); font-weight: 900; letter-spacing: .02em;
-    color: #fffdf4; text-shadow: 0 .45cqw 0 rgba(74,55,40,.28);
-    background: rgba(255,248,230,.92); color: #e06a4a;
-    border: .5cqw solid #fffdf4; border-radius: 3cqw; padding: 1.2cqw 4.5cqw;
-    box-shadow: 0 .6cqw 0 rgba(0,0,0,.12);
+  /* 인트로: 확정 종이 콜라주 시안 이미지(1280×800, 16:10)를 스테이지에 꽉 채우고
+     그림 속 '국어'·'수학' 카드 위치에 투명 링크를 정확히 겹친다. */
+  .intro-stage { background: #8fd3f4; }
+  .intro-stage .scenery { display: none; }
+  .intro-art {
+    position: absolute; inset: 0; z-index: 1;
+    width: 100%; height: 100%; object-fit: fill; display: block;
+    pointer-events: none; user-select: none; -webkit-user-drag: none;
   }
-  .intro .subtitle { font-size: max(30px, 3.2cqw); font-weight: 800; color: #2e6b34;
-    background: rgba(255,248,230,.92); border-radius: 999px; padding: .5cqw 3cqw; }
-  .subject-row { display: flex; gap: 3.5cqw; margin-top: 1cqw; }
-  .subject { width: 34cqw; min-height: 17cqw; }
-  .subject.korean { background: linear-gradient(180deg, #ffd9e3, #ffb3c6); }
-  .subject.math { background: linear-gradient(180deg, #c9e4fb, #93c4f2); }
-  .subject .icon { font-size: max(64px, 7cqw); }
-  .subject .label { font-size: max(44px, 4.6cqw); }
-  .sound-corner { position: absolute; top: 2cqw; right: 2.4cqw; z-index: 2; }
+  .intro-hotspots { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .hotspot {
+    position: absolute; display: block; pointer-events: auto; text-decoration: none;
+    background: transparent; border-radius: 3.4cqw; color: transparent;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .08s ease, box-shadow .08s ease, transform .08s ease;
+  }
+  /* 누르는 동안만 아주 옅게 밝아지고 살짝 들어가는 느낌 */
+  .hotspot:active {
+    background: rgba(255,255,255,.16);
+    box-shadow: inset 0 0 0 .32cqw rgba(255,255,255,.8), 0 .35cqw .9cqw rgba(74,55,40,.18);
+    transform: translateY(.12cqw) scale(.988);
+  }
+  .hotspot:focus-visible { outline: .4cqw solid #fff8e6; outline-offset: -.2cqw; }
+  /* 실측 좌표(1280×800 원본 기준)
+     국어 카드(흰 테두리 포함): x 240..579, y 325..645
+     수학 카드(흰 테두리 포함): x 700..1038, y 325..645 */
+  .hotspot-korean { left: 18.75%; top: 40.62%; width: 26.56%; height: 40.12%; }
+  .hotspot-math   { left: 54.69%; top: 40.62%; width: 26.48%; height: 40.12%; }
+  /* 소리 버튼: 오른쪽 위 하늘(구름 오른편)에 작게, 교사용 메뉴: 오른쪽 아래에 아주 옅게 */
+  .intro-stage .sound-corner { position: absolute; top: 1.6cqw; right: 1.8cqw; z-index: 4; }
+  .intro-stage .sound-btn { opacity: .85; }
+  .intro-stage .teacher-corner { background: transparent; opacity: .32; }
+  .intro-stage .teacher-corner:active { opacity: .9; }
 </style>
 </head>
 <body>
-<div class="stage">
+<div class="stage intro-stage">
   <div class="sound-corner" data-sound-slot></div>
-  <main class="content intro">
-    <h1>토닥토닥</h1>
-    <div class="subtitle">한글 · 숫자 놀이터</div>
-    <nav class="subject-row" aria-label="과목 고르기">
-      <a class="big-card subject korean" href="korean/index.html">
-        <span class="icon" aria-hidden="true">가</span>
-        <span class="label">국어</span>
-      </a>
-      <a class="big-card subject math" href="math/index.html">
-        <span class="icon" aria-hidden="true">123</span>
-        <span class="label">수학</span>
-      </a>
-    </nav>
-  </main>
+  <img class="intro-art" src="assets/todaktodak-intro.png" alt="토닥토닥 한글·숫자 놀이터 — 국어, 수학" draggable="false">
+  <nav class="intro-hotspots" aria-label="과목 고르기">
+    <a class="hotspot hotspot-korean" href="korean/index.html" aria-label="국어 · 한글 놀이"></a>
+    <a class="hotspot hotspot-math" href="math/index.html" aria-label="수학 · 숫자 놀이"></a>
+  </nav>
 </div>
 <script src="shared/app.js"></script>
-<script>TD.init();</script>
+<script>
+  TD.init();
+  document.querySelectorAll(".hotspot").forEach(function (a) {
+    a.addEventListener("click", function () { TD.playSound("tap"); });
+  });
+</script>
 </body>
 </html>
