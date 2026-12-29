@@ -14,6 +14,7 @@
     orderDirection: "forward",
     splitMax: 10,
     addSub5Mode: "mixed",
+    addSub10Mode: "mixed",
     soundOn: true,
     tenFrame: false
   };
@@ -252,6 +253,8 @@
       '<select id="t-split-max"></select><span>(3부터 이 수까지)</span></div>' +
       '<div class="teacher-row"><label>5 이하 더하기·빼기</label>' +
       '<button type="button" class="t-btn" id="t-addsub5-mode"></button></div>' +
+      '<div class="teacher-row"><label>10 이하 더하기·빼기</label>' +
+      '<button type="button" class="t-btn" id="t-addsub10-mode"></button></div>' +
       '<div class="teacher-row"><label>소리</label>' +
       '<button type="button" class="t-btn" id="t-sound"></button>' +
       '<label style="min-width:auto">텐프레임</label>' +
@@ -283,6 +286,7 @@
     var tenBtn = modal.querySelector("#t-ten");
     var orderDirBtn = modal.querySelector("#t-order-dir");
     var addSub5ModeBtn = modal.querySelector("#t-addsub5-mode");
+    var addSub10ModeBtn = modal.querySelector("#t-addsub10-mode");
 
     function renderToggles() {
       soundBtn.textContent = settings.soundOn ? "켜짐 🔊" : "꺼짐 🔇";
@@ -290,6 +294,8 @@
       orderDirBtn.textContent = settings.orderDirection === "backward" ? "역순 10→1" : "정순 1→10";
       addSub5ModeBtn.textContent = settings.addSub5Mode === "add" ? "더하기만 ＋"
         : settings.addSub5Mode === "sub" ? "빼기만 −" : "혼합 ＋ −";
+      addSub10ModeBtn.textContent = settings.addSub10Mode === "add" ? "더하기만 ＋"
+        : settings.addSub10Mode === "sub" ? "빼기만 −" : "혼합 ＋ −";
     }
     function renderRecords() {
       var records = getRecords();
@@ -328,6 +334,11 @@
     addSub5ModeBtn.addEventListener("click", function () {
       settings.addSub5Mode = settings.addSub5Mode === "mixed" ? "add"
         : settings.addSub5Mode === "add" ? "sub" : "mixed";
+      renderToggles();
+    });
+    addSub10ModeBtn.addEventListener("click", function () {
+      settings.addSub10Mode = settings.addSub10Mode === "mixed" ? "add"
+        : settings.addSub10Mode === "add" ? "sub" : "mixed";
       renderToggles();
     });
     modal.querySelector("#t-save").addEventListener("click", function () {
