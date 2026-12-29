@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>수의 순서 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
+    background: rgba(255,248,230,.92); border-radius: 999px; padding: .5cqw 1.8cqw; }
+  .dir-pill { font-size: max(24px, 2.1cqw); font-weight: 900;
+    background: #fff3d6; border: .35cqw solid #e8dcc0; border-radius: 999px;
+    padding: .5cqw 1.8cqw; box-shadow: 0 .3cqw 0 rgba(0,0,0,.10); }
+  .play { flex: 1; display: flex; flex-direction: column; justify-content: center;
+    gap: 2.2cqw; margin-top: 1.6cqw; min-height: 0; }
+  .board {
+    position: relative;
+    background: #fffdf4; border: .6cqw solid #fff; border-radius: 2.6cqw;
+    box-shadow: 0 .6cqw 0 rgba(0,0,0,.12), inset 0 0 0 .5cqw #fdf0d5;
+    padding: 2.6cqw 2.2cqw;
+  }
+  .board .stamp { right: 1.6cqw; top: -3.4cqw; }
+  .cards { display: flex; gap: .9cqw; justify-content: center; align-items: stretch; }
+  .num-card {
+    flex: 1 1 0; max-width: 13cqw; min-width: 0;
+    min-height: max(96px, 11.5cqw);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 1.8cqw; border: .45cqw solid #fffdf4;
+    font-size: max(44px, 4.8cqw); font-weight: 900; color: #4a3728;
+    box-shadow: 0 .45cqw 0 rgba(0,0,0,.13);
+  }
+  .num-card:nth-child(5n+1) { background: #ffd9e3; }
+  .num-card:nth-child(5n+2) { background: #fff3d6; }
+  .num-card:nth-child(5n+3) { background: #d8f0d0; }
+  .num-card:nth-child(5n+4) { background: #d8f0f5; }
+  .num-card:nth-child(5n+5) { background: #e6defa; }
+  .num-card.blank {
+    background: #fff8e6; border: .5cqw dashed #d8b26a; color: #b08a3e;
+    box-shadow: inset 0 0 0 .4cqw #fffdf4;
+  }
+  .num-card.current {
+    background: #ffd54f; border: .55cqw solid #fffdf4; color: #7a5a00;
+    outline: .5cqw solid #f2a93b; outline-offset: .25cqw;
+  }
+  .num-card.filled { background: #c8e6c9; border-color: #fffdf4; color: #2e7d32; }
+  .progress { text-align: center; font-size: max(28px, 2.6cqw); letter-spacing: .8cqw;
+    color: #f2a93b; line-height: 1; min-height: max(36px, 3cqw); }
+  .question-row { display: flex; align-items: center; gap: 2cqw; }
+  .question {
+    flex: 0 0 30cqw;
+    background: rgba(255,248,230,.97); border-radius: 2.2cqw; text-align: center;
+    font-size: max(30px, 2.9cqw); font-weight: 900; padding: 1.4cqw 1cqw;
+    box-shadow: 0 .35cqw 0 rgba(0,0,0,.10);
+  }
+  .question-row .msg { flex: 1; }
+  .choices { display: flex; gap: 1.6cqw; justify-content: center; }
+  .choice {
+    flex: 0 0 24cqw; min-height: max(96px, 9.5cqw); border-radius: 2.2cqw; cursor: pointer;
+    border: .5cqw solid #fffdf4; font-family: inherit;
+    font-size: max(52px, 5.6cqw); font-weight: 900; color: #4a3728;
+    box-shadow: 0 .5cqw 0 rgba(0,0,0,.14);
+  }
+  .choice:active { transform: translateY(.25cqw); box-shadow: none; }
+  .choice:nth-child(1) { background: #ffd9e3; }
+  .choice:nth-child(2) { background: #fff3d6; }
+  .choice:nth-child(3) { background: #d8f0d0; }
+  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+  .choice:disabled { cursor: default; opacity: .85; }
+  .next-btn {
+    display: none; align-self: center; min-width: 36cqw;
+    min-height: max(80px, 7cqw); border-radius: 999px; cursor: pointer;
+    border: .5cqw solid #fffdf4; background: #66bb6a; color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900; box-shadow: 0 .5cqw 0 rgba(0,0,0,.16);
+  }
+  .next-btn.show { display: block; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="index.html">◀ 수학 메뉴</a>
+      <span class="title-pill">🔢 수의 순서</span>
+      <span class="dir-pill" id="dir-pill">1 → 10</span>
+      <span class="spacer"></span>
+      <span class="stars" id="stars">⭐ 0</span>
+      <span data-sound-slot></span>
+    </div>
+
+    <div class="play">
+      <section class="board" aria-label="숫자 카드 줄">
+        <div class="cards" id="cards"></div>
+        <div class="stamp" id="stamp">✓</div>
+      </section>
+
+      <div class="progress" id="progress" aria-hidden="true"></div>
+
+      <div class="question-row">
+        <div class="question">빈칸에 알맞은<br>수는?</div>
+        <div class="msg" id="msg">노란 빈칸을 채워봐요</div>
+      </div>
+
+      <div class="choices" id="choices" aria-label="숫자 고르기"></div>
+      <button type="button" class="next-btn" id="next">다음 문제 ▶</button>
+    </div>
+  </main>
+</div>
+
+<script src="../shared/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var cardsEl = document.getElementById("cards");
+  var choicesEl = document.getElementById("choices");
+  var msgEl = document.getElementById("msg");
+  var stampEl = document.getElementById("stamp");
+  var nextBtn = document.getElementById("next");
+  var starsEl = document.getElementById("stars");
+  var dirPill = document.getElementById("dir-pill");
+  var progressEl = document.getElementById("progress");
+
+  var sequence = [];      /* 화면에 놓인 수 순서 (정순/역순 반영) */
+  var blanks = [];        /* 빈칸 위치(인덱스) 오름차순 — 왼쪽부터 차례로 채움 */
+  var blankAt = 0;        /* 지금 채우는 빈칸이 blanks 중 몇 번째인지 */
+  var cardEls = [];
+  var retries = 0;        /* 이번 문제 전체 재시도 횟수 */
+  var blankRetries = 0;   /* 지금 빈칸에서의 재시도 횟수 */
+  var firstTryCorrect = 0;
+  var solved = false, stars = 0;
+  var lastSignature = "";
+
+  var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏", "정답이에요! 🔢"];
+
+  function range() {
+    var lo = TD.settings.orderMin, hi = TD.settings.orderMax;
+    if (lo > hi) { var t = lo; lo = hi; hi = t; }
+    lo = Math.max(1, Math.min(10, lo));
+    hi = Math.max(1, Math.min(10, hi));
+    if (hi - lo < 3) { hi = Math.min(10, lo + 3); lo = hi - 3; }
+    return { lo: lo, hi: hi };
+  }
+
+  /* 빈칸 1~3개 무작위. 앞/중간/뒤 골고루 나오도록 위치를 섞어 뽑고,
+     가능하면 서로 붙지 않게 골라 앞뒤 숫자를 보고 풀 수 있게 한다.
+     보이는 숫자가 최소 2개 남도록 빈칸 수는 길이-2 이하로 제한. */
+  function pickBlanks(len) {
+    var maxBlanks = Math.min(3, len - 2);
+    var count = TD.randInt(1, maxBlanks);
+    var positions = TD.shuffle(Array.from({ length: len }, function (_, i) { return i; }));
+    var picked = [];
+    positions.forEach(function (pos) {
+      if (picked.length >= count) return;
+      var adjacent = picked.some(function (p) { return Math.abs(p - pos) === 1; });
+      if (!adjacent) picked.push(pos);
+    });
+    positions.forEach(function (pos) {
+      if (picked.length >= count) return;
+      if (picked.indexOf(pos) < 0) picked.push(pos);
+    });
+    return picked.sort(function (a, b) { return a - b; });
+  }
+
+  function renderProgress() {
+    var dots = "";
+    for (var i = 0; i < blanks.length; i++) dots += i < blankAt ? "●" : "○";
+    progressEl.textContent = dots;
+  }
+
+  function showChoices() {
+    var answer = sequence[blanks[blankAt]];
+    choicesEl.innerHTML = "";
+    TD.adjacentChoices(answer).forEach(function (value) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.textContent = String(value);
+      btn.addEventListener("click", function () { choose(value, btn); });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function markCurrent() {
+    cardEls.forEach(function (el, i) {
+      el.classList.toggle("current", !solved && i === blanks[blankAt]);
+    });
+    var cur = cardEls[blanks[blankAt]];
+    if (cur) { cur.classList.remove("pop"); void cur.offsetWidth; cur.classList.add("pop"); }
+  }
+
+  function newProblem() {
+    var r = range();
+    var backward = TD.settings.orderDirection === "backward";
+    sequence = [];
+    for (var n = r.lo; n <= r.hi; n++) sequence.push(n);
+    if (backward) sequence.reverse();
+
+    var guard = 0, signature = "";
+    do {
+      blanks = pickBlanks(sequence.length);
+      signature = r.lo + "-" + r.hi + (backward ? "역" : "정") + ":" + blanks.join(",");
+    } while (signature === lastSignature && guard++ < 20);
+    lastSignature = signature;
+
+    blankAt = 0;
+    retries = 0;
+    blankRetries = 0;
+    firstTryCorrect = 0;
+    solved = false;
+    stampEl.classList.remove("show");
+    nextBtn.classList.remove("show");
+    choicesEl.style.display = "flex";
+    dirPill.textContent = backward ? r.hi + " → " + r.lo : r.lo + " → " + r.hi;
+    msgEl.textContent = "노란 빈칸을 채워봐요";
+
+    cardsEl.innerHTML = "";
+    cardEls = sequence.map(function (value, i) {
+      var card = document.createElement("div");
+      var isBlank = blanks.indexOf(i) >= 0;
+      card.className = "num-card" + (isBlank ? " blank" : "");
+      card.textContent = isBlank ? "?" : String(value);
+      cardsEl.appendChild(card);
+      return card;
+    });
+
+    renderProgress();
+    markCurrent();
+    showChoices();
+  }
+
+  function choose(value, btn) {
+    if (solved) return;
+    var pos = blanks[blankAt];
+    var answer = sequence[pos];
+    if (value !== answer) {
+      retries++;
+      blankRetries++;
+      msgEl.textContent = "다시 봐요 🔍 앞뒤 숫자를 봐요";
+      TD.playSound("wrong");
+      btn.classList.remove("wiggle"); void btn.offsetWidth;
+      btn.classList.add("wiggle");
+      return;
+    }
+
+    if (blankRetries === 0) firstTryCorrect++;
+    blankRetries = 0;
+    btn.classList.add("correct");
+    var card = cardEls[pos];
+    card.textContent = String(answer);
+    card.classList.remove("blank", "current");
+    card.classList.add("filled");
+    card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+    blankAt++;
+    renderProgress();
+
+    if (blankAt < blanks.length) {
+      msgEl.textContent = "맞았어요! 다음 빈칸도 채워봐요 👏";
+      TD.playSound("tap");
+      markCurrent();
+      showChoices();
+      return;
+    }
+
+    solved = true;
+    stars++;
+    starsEl.textContent = "⭐ " + stars;
+    /* 다음 버튼이 보기 버튼 자리를 대신해 화면 높이가 늘지 않게 */
+    choicesEl.style.display = "none";
+    stampEl.classList.remove("show"); void stampEl.offsetWidth;
+    stampEl.classList.add("show");
+    msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " 순서를 다 채웠어요!";
+    TD.playSound("correct");
+    var r = range();
+    TD.addRecord({
+      activity: "수의 순서",
+      range: r.lo + "~" + r.hi + " " + (TD.settings.orderDirection === "backward" ? "역순" : "정순"),
+      total: blanks.length,
+      firstTryCorrect: firstTryCorrect,
+      retries: retries,
+      completed: 1
+    });
+    nextBtn.classList.add("show");
+  }
+
+  nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
+
+  TD.init({ onSettingsChanged: function () { lastSignature = ""; newProblem(); } });
+  newProblem();
+})();
+</script>
+</body>
+</html>

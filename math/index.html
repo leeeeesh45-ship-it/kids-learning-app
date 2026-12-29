@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>수학 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .grid {
+    flex: 1; display: grid; grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr); gap: 2.2cqw; margin-top: 2cqw; min-height: 0;
+  }
+  .unit { min-height: 0; }
+  .unit .num {
+    position: absolute; top: 1cqw; left: 1.4cqw;
+    width: max(52px, 4.2cqw); height: max(52px, 4.2cqw); border-radius: 50%;
+    background: #fff8e6; display: flex; align-items: center; justify-content: center;
+    font-size: max(28px, 2.6cqw); font-weight: 900;
+  }
+  .unit img { height: max(56px, 6.4cqw); }
+  .u1 { background: linear-gradient(180deg, #ffe3e3, #ffc9c9); }
+  .u2 { background: linear-gradient(180deg, #fff3d6, #ffe3a3); }
+  .u3 { background: linear-gradient(180deg, #e2f5d8, #bfe8ae); }
+  .u4 { background: linear-gradient(180deg, #d8f0f5, #a8dcea); }
+  .u5 { background: linear-gradient(180deg, #e6defa, #c9bdf2); }
+  .u6 { background: linear-gradient(180deg, #ffe0ef, #ffb8d9); }
+  #msg { margin-top: 1.6cqw; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="../index.html">🏠 처음으로</a>
+      <span class="spacer"></span>
+      <span class="title-pill">🔢 수학</span>
+      <span class="spacer"></span>
+      <span data-sound-slot></span>
+    </div>
+    <nav class="grid" aria-label="수학 단원 고르기">
+      <a class="big-card unit u1" href="count.html">
+        <span class="num">1</span>
+        <img id="strawberryImg" alt="" aria-hidden="true">
+        <span class="label">수 세기</span>
+      </a>
+      <a class="big-card unit u2" href="order.html">
+        <span class="num">2</span>
+        <span class="icon" aria-hidden="true">1→2→3</span>
+        <span class="label">수의 순서</span>
+      </a>
+      <button type="button" class="big-card unit u3 disabled" data-ready="모으기·가르기">
+        <span class="num">3</span><span class="ready-badge">준비 중</span>
+        <span class="icon" aria-hidden="true">🧺</span>
+        <span class="label">모으기 · 가르기</span>
+      </button>
+      <button type="button" class="big-card unit u4 disabled" data-ready="5 이하 더하기·빼기">
+        <span class="num">4</span><span class="ready-badge">준비 중</span>
+        <span class="icon" aria-hidden="true">＋ −</span>
+        <span class="label">5 이하 더하기 · 빼기</span>
+      </button>
+      <button type="button" class="big-card unit u5 disabled" data-ready="10이 되는 더하기">
+        <span class="num">5</span><span class="ready-badge">준비 중</span>
+        <span class="icon" aria-hidden="true">🤝</span>
+        <span class="label">10이 되는 더하기</span>
+      </button>
+      <button type="button" class="big-card unit u6 disabled" data-ready="10 이하 더하기·빼기">
+        <span class="num">6</span><span class="ready-badge">준비 중</span>
+        <span class="icon" aria-hidden="true">🔟</span>
+        <span class="label">10 이하 더하기 · 빼기</span>
+      </button>
+    </nav>
+    <div class="msg" id="msg">하고 싶은 놀이를 골라봐요</div>
+  </main>
+</div>
+<script src="../shared/strawberry.js"></script>
+<script src="../shared/app.js"></script>
+<script>
+  TD.init();
+  var msg = document.getElementById("msg");
+  document.querySelectorAll("[data-ready]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      TD.playSound("tap");
+      msg.textContent = "‘" + btn.dataset.ready + "’는 아직 준비 중이에요. 조금만 기다려요 🌱";
+      msg.classList.remove("pop"); void msg.offsetWidth; msg.classList.add("pop");
+    });
+  });
+</script>
+<script>document.getElementById('strawberryImg').src=window.STRAWBERRY_SRC;</script>
+</body>
+</html>

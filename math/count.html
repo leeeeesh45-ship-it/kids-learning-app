@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>수 세기 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .mode-toggle { display: flex; gap: .8cqw; background: rgba(255,248,230,.9);
+    border: .35cqw solid #e8dcc0; border-radius: 999px; padding: .4cqw; }
+  .mode-toggle button {
+    min-height: max(64px, 4.2cqw); padding: .4cqw 2cqw; border: none; border-radius: 999px;
+    background: transparent; font-family: inherit; cursor: pointer;
+    font-size: max(24px, 2.1cqw); font-weight: 800; color: #4a3728;
+  }
+  .mode-toggle button.on { background: #ffd54f; box-shadow: 0 .25cqw 0 rgba(0,0,0,.12); }
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
+    background: rgba(255,248,230,.92); border-radius: 999px; padding: .5cqw 1.8cqw; }
+  .play { flex: 1; display: flex; gap: 2.2cqw; margin-top: 1.8cqw; min-height: 0; }
+  .board {
+    position: relative; flex: 1.9;
+    background: #fffdf4; border: .6cqw solid #fff; border-radius: 2.6cqw;
+    box-shadow: 0 .6cqw 0 rgba(0,0,0,.12), inset 0 0 0 .5cqw #fdf0d5;
+    overflow: hidden;
+  }
+  .slots { position: absolute; inset: 0; display: grid; padding: 1.6cqw; }
+  .slot { display: flex; align-items: center; justify-content: center; position: relative; }
+  .berry {
+    width: 7.6cqw; height: auto; max-height: 92%;
+    cursor: pointer; filter: drop-shadow(0 .35cqw .25cqw rgba(0,0,0,.18));
+    touch-action: manipulation;
+  }
+  .berry.counted { outline: .45cqw solid #43a047; outline-offset: .3cqw; border-radius: 50%; }
+  .count-badge {
+    position: absolute; top: 4%; right: 12%; z-index: 3;
+    width: max(44px, 3.6cqw); height: max(44px, 3.6cqw); border-radius: 50%;
+    background: #43a047; color: #fff; display: none;
+    align-items: center; justify-content: center;
+    font-size: max(26px, 2.4cqw); font-weight: 900;
+    box-shadow: 0 .25cqw 0 rgba(0,0,0,.15); pointer-events: none;
+  }
+  .count-badge.show { display: flex; }
+  #pencil-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+  .board .stamp { right: 2cqw; top: 1.6cqw; }
+  .pencil-bar {
+    position: absolute; left: 50%; bottom: 1.2cqw; transform: translateX(-50%); z-index: 6;
+    display: none; align-items: center; gap: 1.2cqw;
+    background: rgba(255,248,230,.97); border: .35cqw solid #e8dcc0; border-radius: 999px;
+    padding: .6cqw 1.6cqw; box-shadow: 0 .35cqw 0 rgba(0,0,0,.12);
+  }
+  .pencil-bar.show { display: flex; }
+  .color-dot {
+    width: max(56px, 4.2cqw); height: max(56px, 4.2cqw); border-radius: 50%;
+    border: .45cqw solid #fff; cursor: pointer; box-shadow: 0 .25cqw 0 rgba(0,0,0,.18);
+  }
+  .color-dot.on { outline: .4cqw solid #4a3728; }
+  .pencil-bar .pill-btn { min-height: max(56px, 4.2cqw); font-size: max(22px, 1.9cqw); padding: .4cqw 1.6cqw; }
+  .side { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.8cqw; min-width: 0; }
+  .question {
+    background: rgba(255,248,230,.97); border-radius: 2.2cqw; text-align: center;
+    font-size: max(30px, 2.9cqw); font-weight: 900; padding: 1.6cqw 1cqw;
+    box-shadow: 0 .35cqw 0 rgba(0,0,0,.10);
+  }
+  .choices { display: flex; gap: 1.4cqw; }
+  .choice {
+    flex: 1; min-height: max(96px, 9.5cqw); border-radius: 2.2cqw; cursor: pointer;
+    border: .5cqw solid #fffdf4; font-family: inherit;
+    font-size: max(52px, 5.6cqw); font-weight: 900; color: #4a3728;
+    box-shadow: 0 .5cqw 0 rgba(0,0,0,.14);
+  }
+  .choice:active { transform: translateY(.25cqw); box-shadow: none; }
+  .choice:nth-child(1) { background: #ffd9e3; }
+  .choice:nth-child(2) { background: #fff3d6; }
+  .choice:nth-child(3) { background: #d8f0d0; }
+  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+  .choice:disabled { cursor: default; opacity: .85; }
+  .next-btn {
+    display: none; min-height: max(80px, 7cqw); border-radius: 999px; cursor: pointer;
+    border: .5cqw solid #fffdf4; background: #66bb6a; color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900; box-shadow: 0 .5cqw 0 rgba(0,0,0,.16);
+  }
+  .next-btn.show { display: block; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="index.html">◀ 수학 메뉴</a>
+      <span class="title-pill">🍓 수 세기</span>
+      <span class="spacer"></span>
+      <div class="mode-toggle" role="group" aria-label="세기 방법">
+        <button type="button" id="mode-touch" class="on">👆 터치</button>
+        <button type="button" id="mode-pencil">✏️ 색연필</button>
+      </div>
+      <span class="stars" id="stars">⭐ 0</span>
+      <span data-sound-slot></span>
+    </div>
+
+    <div class="play">
+      <section class="board" id="board" aria-label="딸기 그림판">
+        <div class="slots" id="slots"></div>
+        <canvas id="pencil-canvas"></canvas>
+        <div class="stamp" id="stamp">✓</div>
+        <div class="pencil-bar" id="pencil-bar">
+          <button type="button" class="color-dot on" data-color="#e53935" style="background:#e53935" aria-label="빨간색"></button>
+          <button type="button" class="color-dot" data-color="#1e88e5" style="background:#1e88e5" aria-label="파란색"></button>
+          <button type="button" class="color-dot" data-color="#43a047" style="background:#43a047" aria-label="초록색"></button>
+          <button type="button" class="color-dot" data-color="#fb8c00" style="background:#fb8c00" aria-label="주황색"></button>
+          <button type="button" class="pill-btn" id="pencil-undo">↩ 되돌리기</button>
+          <button type="button" class="pill-btn" id="pencil-clear">🧹 지우기</button>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="question">딸기가<br>몇 개일까요?</div>
+        <div class="msg" id="msg">하나씩 눌러 세어봐요</div>
+        <div class="choices" id="choices" aria-label="숫자 고르기"></div>
+        <button type="button" class="next-btn" id="next">다음 문제 ▶</button>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script src="../shared/strawberry.js"></script>
+<script src="../shared/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var slotsEl = document.getElementById("slots");
+  var choicesEl = document.getElementById("choices");
+  var msgEl = document.getElementById("msg");
+  var stampEl = document.getElementById("stamp");
+  var nextBtn = document.getElementById("next");
+  var starsEl = document.getElementById("stars");
+  var boardEl = document.getElementById("board");
+
+  var pencil = TD.createPencil(document.getElementById("pencil-canvas"));
+  var mode = "touch";
+  var answer = 0, lastAnswer = -1;
+  var retries = 0, solved = false, stars = 0;
+  var countedOrder = []; /* 터치로 센 딸기 요소 순서 */
+
+  var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏", "정답이에요! 🍓"];
+
+  function slotLayout(n) {
+    /* 대상 수별 슬롯 묶음: 1~5개→6~9슬롯, 6~10개→12~15슬롯 */
+    var total = n <= 5 ? TD.randInt(6, 9) : TD.randInt(12, 15);
+    var cols = total <= 6 ? 3 : total <= 9 ? (total === 9 ? 3 : 4) : (total === 12 ? 4 : 5);
+    return { total: total, cols: cols };
+  }
+
+  function renumber() {
+    countedOrder.forEach(function (img, i) {
+      img.parentElement.querySelector(".count-badge").textContent = String(i + 1);
+    });
+  }
+
+  function newProblem() {
+    var lo = TD.settings.countMin, hi = TD.settings.countMax;
+    if (lo > hi) { var t = lo; lo = hi; hi = t; }
+    var n = TD.randInt(lo, hi);
+    var guard = 0;
+    while (n === lastAnswer && hi > lo && guard++ < 20) n = TD.randInt(lo, hi);
+    lastAnswer = n;
+    answer = n;
+    retries = 0;
+    solved = false;
+    countedOrder = [];
+    pencil.clear();
+    stampEl.classList.remove("show");
+    nextBtn.classList.remove("show");
+    msgEl.textContent = mode === "touch" ? "하나씩 눌러 세어봐요" : "동그라미를 그리며 세어봐요";
+
+    var layout = slotLayout(n);
+    slotsEl.style.gridTemplateColumns = "repeat(" + layout.cols + ", 1fr)";
+    var picked = {};
+    TD.shuffle(Array.from({ length: layout.total }, function (_, i) { return i; }))
+      .slice(0, n).forEach(function (i) { picked[i] = true; });
+
+    slotsEl.innerHTML = "";
+    for (var i = 0; i < layout.total; i++) {
+      var slot = document.createElement("div");
+      slot.className = "slot";
+      if (picked[i]) {
+        var img = document.createElement("img");
+        img.className = "berry";
+        img.src = window.STRAWBERRY_SRC;
+        img.alt = "딸기";
+        img.draggable = false;
+        var badge = document.createElement("span");
+        badge.className = "count-badge";
+        slot.appendChild(img);
+        slot.appendChild(badge);
+        (function (imgEl, badgeEl) {
+          imgEl.addEventListener("click", function () {
+            if (mode !== "touch" || solved) return;
+            var idx = countedOrder.indexOf(imgEl);
+            if (idx >= 0) {
+              countedOrder.splice(idx, 1);
+              imgEl.classList.remove("counted");
+              badgeEl.classList.remove("show");
+            } else {
+              countedOrder.push(imgEl);
+              imgEl.classList.add("counted");
+              badgeEl.classList.add("show");
+              TD.playSound("tap");
+            }
+            renumber();
+          });
+        })(img, badge);
+      }
+      slotsEl.appendChild(slot);
+    }
+
+    choicesEl.innerHTML = "";
+    TD.adjacentChoices(answer).forEach(function (value) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.textContent = String(value);
+      btn.addEventListener("click", function () { choose(value, btn); });
+      choicesEl.appendChild(btn);
+    });
+    pencil.refresh();
+  }
+
+  function choose(value, btn) {
+    if (solved) return;
+    if (value === answer) {
+      solved = true;
+      stars++;
+      starsEl.textContent = "⭐ " + stars;
+      btn.classList.add("correct");
+      choicesEl.querySelectorAll(".choice").forEach(function (b) { b.disabled = true; });
+      stampEl.classList.remove("show"); void stampEl.offsetWidth;
+      stampEl.classList.add("show");
+      msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " 딸기 " + answer + "개!";
+      TD.playSound("correct");
+      TD.addRecord({
+        activity: "수 세기",
+        range: TD.settings.countMin + "~" + TD.settings.countMax,
+        total: 1,
+        firstTryCorrect: retries === 0 ? 1 : 0,
+        retries: retries,
+        completed: 1
+      });
+      nextBtn.classList.add("show");
+    } else {
+      retries++;
+      msgEl.textContent = "다시 세어봐요 🔍";
+      TD.playSound("wrong");
+      btn.classList.remove("wiggle"); void btn.offsetWidth;
+      btn.classList.add("wiggle");
+    }
+  }
+
+  nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
+
+  /* 색연필 / 터치 전환 */
+  var touchBtn = document.getElementById("mode-touch");
+  var pencilBtn = document.getElementById("mode-pencil");
+  var pencilBar = document.getElementById("pencil-bar");
+  function setMode(next) {
+    mode = next;
+    touchBtn.classList.toggle("on", mode === "touch");
+    pencilBtn.classList.toggle("on", mode === "pencil");
+    pencilBar.classList.toggle("show", mode === "pencil");
+    pencil.setEnabled(mode === "pencil");
+    boardEl.querySelectorAll(".berry").forEach(function (img) {
+      img.style.pointerEvents = mode === "touch" ? "auto" : "none";
+    });
+    if (!solved) msgEl.textContent = mode === "touch" ? "하나씩 눌러 세어봐요" : "동그라미를 그리며 세어봐요";
+  }
+  touchBtn.addEventListener("click", function () { setMode("touch"); });
+  pencilBtn.addEventListener("click", function () { setMode("pencil"); pencil.refresh(); });
+
+  document.querySelectorAll(".color-dot").forEach(function (dot) {
+    dot.addEventListener("click", function () {
+      document.querySelectorAll(".color-dot").forEach(function (d) { d.classList.remove("on"); });
+      dot.classList.add("on");
+      pencil.setColor(dot.dataset.color);
+    });
+  });
+  document.getElementById("pencil-undo").addEventListener("click", function () { pencil.undo(); });
+  document.getElementById("pencil-clear").addEventListener("click", function () { pencil.clear(); });
+
+  TD.init({ onSettingsChanged: function () { lastAnswer = -1; newProblem(); } });
+  newProblem();
+})();
+</script>
+</body>
+</html>

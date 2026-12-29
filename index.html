@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="shared/style.css">
+<style>
+  .intro { align-items: center; justify-content: center; gap: 2.6cqw; text-align: center; }
+  .intro h1 {
+    font-size: max(56px, 7.2cqw); font-weight: 900; letter-spacing: .02em;
+    color: #fffdf4; text-shadow: 0 .45cqw 0 rgba(74,55,40,.28);
+    background: rgba(255,248,230,.92); color: #e06a4a;
+    border: .5cqw solid #fffdf4; border-radius: 3cqw; padding: 1.2cqw 4.5cqw;
+    box-shadow: 0 .6cqw 0 rgba(0,0,0,.12);
+  }
+  .intro .subtitle { font-size: max(30px, 3.2cqw); font-weight: 800; color: #2e6b34;
+    background: rgba(255,248,230,.92); border-radius: 999px; padding: .5cqw 3cqw; }
+  .subject-row { display: flex; gap: 3.5cqw; margin-top: 1cqw; }
+  .subject { width: 34cqw; min-height: 17cqw; }
+  .subject.korean { background: linear-gradient(180deg, #ffd9e3, #ffb3c6); }
+  .subject.math { background: linear-gradient(180deg, #c9e4fb, #93c4f2); }
+  .subject .icon { font-size: max(64px, 7cqw); }
+  .subject .label { font-size: max(44px, 4.6cqw); }
+  .sound-corner { position: absolute; top: 2cqw; right: 2.4cqw; z-index: 2; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="sound-corner" data-sound-slot></div>
+  <main class="content intro">
+    <h1>토닥토닥</h1>
+    <div class="subtitle">한글 · 숫자 놀이터</div>
+    <nav class="subject-row" aria-label="과목 고르기">
+      <a class="big-card subject korean" href="korean/index.html">
+        <span class="icon" aria-hidden="true">가</span>
+        <span class="label">국어</span>
+      </a>
+      <a class="big-card subject math" href="math/index.html">
+        <span class="icon" aria-hidden="true">123</span>
+        <span class="label">수학</span>
+      </a>
+    </nav>
+  </main>
+</div>
+<script src="shared/app.js"></script>
+<script>TD.init();</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>국어 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .grid {
+    flex: 1; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 2.4cqw; margin-top: 2.4cqw; min-height: 0;
+  }
+  .unit { min-height: 0; }
+  .k1 { background: linear-gradient(180deg, #ffe3e3, #ffc9c9); }
+  .k2 { background: linear-gradient(180deg, #fff3d6, #ffe3a3); }
+  .k3 { background: linear-gradient(180deg, #e2f5d8, #bfe8ae); }
+  #msg { margin-top: 1.8cqw; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="../index.html">🏠 처음으로</a>
+      <span class="spacer"></span>
+      <span class="title-pill">가 국어</span>
+      <span class="spacer"></span>
+      <span data-sound-slot></span>
+    </div>
+    <nav class="grid" aria-label="국어 단원 고르기">
+      <button type="button" class="big-card unit k1 disabled" data-ready="글자 알기">
+        <span class="ready-badge">준비 중</span>
+        <span class="icon" aria-hidden="true">ㄱㄴㄷ</span>
+        <span class="label">글자 알기</span>
+      </button>
+      <button type="button" class="big-card unit k2 disabled" data-ready="낱말 놀이">
+        <span class="ready-badge">준비 중</span>
+        <span class="icon" aria-hidden="true">🍎</span>
+        <span class="label">낱말 놀이</span>
+      </button>
+      <button type="button" class="big-card unit k3 disabled" data-ready="문장 읽기">
+        <span class="ready-badge">준비 중</span>
+        <span class="icon" aria-hidden="true">📖</span>
+        <span class="label">문장 읽기</span>
+      </button>
+    </nav>
+    <div class="msg" id="msg">국어 놀이를 준비하고 있어요 🌱</div>
+  </main>
+</div>
+<script src="../shared/app.js"></script>
+<script>
+  TD.init();
+  var msg = document.getElementById("msg");
+  document.querySelectorAll("[data-ready]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      TD.playSound("tap");
+      msg.textContent = "‘" + btn.dataset.ready + "’는 아직 준비 중이에요. 조금만 기다려요 🌱";
+      msg.classList.remove("pop"); void msg.offsetWidth; msg.classList.add("pop");
+    });
+  });
+</script>
+</body>
+</html>
