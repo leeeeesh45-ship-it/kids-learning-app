@@ -12,6 +12,7 @@
     orderMin: 1,
     orderMax: 10,
     orderDirection: "forward",
+    splitMax: 10,
     soundOn: true,
     tenFrame: false
   };
@@ -246,6 +247,8 @@
       '<div class="teacher-row"><label>수의 순서 범위</label>' +
       '<select id="t-order-min"></select><span>~</span><select id="t-order-max"></select>' +
       '<button type="button" class="t-btn" id="t-order-dir"></button></div>' +
+      '<div class="teacher-row"><label>모으기·가르기 최대 수</label>' +
+      '<select id="t-split-max"></select><span>(3부터 이 수까지)</span></div>' +
       '<div class="teacher-row"><label>소리</label>' +
       '<button type="button" class="t-btn" id="t-sound"></button>' +
       '<label style="min-width:auto">텐프레임</label>' +
@@ -263,12 +266,14 @@
     var minSel = modal.querySelector("#t-min");
     var maxSel = modal.querySelector("#t-max");
     var orderMinSel = modal.querySelector("#t-order-min");
+    var splitMaxSel = modal.querySelector("#t-split-max");
     var orderMaxSel = modal.querySelector("#t-order-max");
     for (var i = 1; i <= 10; i++) {
       minSel.appendChild(new Option(String(i), String(i)));
       maxSel.appendChild(new Option(String(i), String(i)));
       orderMinSel.appendChild(new Option(String(i), String(i)));
       orderMaxSel.appendChild(new Option(String(i), String(i)));
+      if (i >= 3) splitMaxSel.appendChild(new Option(String(i), String(i)));
     }
     var nameInput = modal.querySelector("#t-name");
     var soundBtn = modal.querySelector("#t-sound");
@@ -301,6 +306,7 @@
       maxSel.value = String(settings.countMax);
       orderMinSel.value = String(settings.orderMin);
       orderMaxSel.value = String(settings.orderMax);
+      splitMaxSel.value = String(Math.max(3, Math.min(10, settings.splitMax || 10)));
       renderToggles();
       renderRecords();
       modal.classList.add("open");
@@ -325,6 +331,7 @@
       settings.countMax = hi;
       settings.orderMin = oLo;
       settings.orderMax = oHi;
+      settings.splitMax = Math.max(3, Math.min(10, parseInt(splitMaxSel.value, 10) || 10));
       saveSettings();
       close();
       if (onSettingsChanged) onSettingsChanged(settings);
@@ -341,7 +348,7 @@
       renderRecords();
       nameInput.value = "";
       minSel.value = "1"; maxSel.value = "10";
-      orderMinSel.value = "1"; orderMaxSel.value = "10";
+      orderMinSel.value = "1"; orderMaxSel.value = "10"; splitMaxSel.value = "10";
       if (onSettingsChanged) onSettingsChanged(settings);
     });
     modal.querySelector("#t-close").addEventListener("click", close);

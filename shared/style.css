@@ -4,8 +4,11 @@
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; }
 body {
-  font-family: "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
-  background: #7ec8e3;
+  /* 귀여운 둥근 글꼴 느낌: 외부 폰트 없이 시스템 둥근 글꼴 스택 사용 (오프라인 원칙) */
+  font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
+    "Segoe UI Rounded", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  background: #f7ead2;
   display: flex; align-items: center; justify-content: center;
   color: #4a3728; user-select: none; -webkit-user-select: none;
   touch-action: manipulation;
@@ -16,7 +19,7 @@ body {
   height: min(100vh, 62.5vw);
   container-type: size;
   overflow: hidden;
-  background: linear-gradient(180deg, #8fd3f4 0%, #c9eefb 46%, #b5dd8a 46.2%, #93cc66 100%);
+  background: linear-gradient(180deg, #a8ddf2 0%, #d8f2fb 46%, #c4e69c 46.2%, #a5d47c 100%);
 }
 /* --- 배경 장식 (종이 콜라주 동산) --- */
 .scenery { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
@@ -51,29 +54,33 @@ body {
   padding: .6cqw 2cqw; border: .35cqw solid #e8dcc0; border-radius: 999px;
   background: #fff8e6; color: #4a3728; text-decoration: none;
   font-size: max(24px, 2.1cqw); font-weight: 800; cursor: pointer;
-  box-shadow: 0 .35cqw 0 rgba(0,0,0,.12); font-family: inherit;
+  box-shadow: 0 .55cqw 1.4cqw rgba(122,84,40,.18), inset 0 0 0 .25cqw #fffdf4;
+  font-family: inherit;
 }
-.home-btn:active, .pill-btn:active { transform: translateY(.2cqw); box-shadow: none; }
+.home-btn:active, .pill-btn:active { transform: translateY(.2cqw);
+  box-shadow: 0 .2cqw .6cqw rgba(122,84,40,.16); }
 .title-pill {
   display: inline-flex; align-items: center; gap: 1cqw;
-  background: #fff8e6; border: .4cqw solid #b8d8f0; border-radius: 999px;
+  background: #fff8e6; border: .4cqw solid #fffdf4; border-radius: 999px;
   padding: .5cqw 3cqw; font-size: max(30px, 3cqw); font-weight: 800;
-  box-shadow: 0 .35cqw 0 rgba(0,0,0,.10);
+  box-shadow: 0 .55cqw 1.4cqw rgba(122,84,40,.18), inset 0 0 0 .3cqw #fdf0d5;
 }
 .spacer { flex: 1; }
 .msg {
-  background: rgba(255,248,230,.97); border-radius: 999px; text-align: center;
-  font-size: max(26px, 2.5cqw); font-weight: 800; padding: .9cqw 2cqw;
-  box-shadow: 0 .3cqw 0 rgba(0,0,0,.08); min-height: max(64px, 4.8cqw);
+  background: rgba(255,248,230,.97); border: .35cqw solid #fffdf4; border-radius: 999px;
+  text-align: center; font-size: max(26px, 2.5cqw); font-weight: 800; padding: .9cqw 2cqw;
+  box-shadow: 0 .55cqw 1.4cqw rgba(122,84,40,.16); min-height: max(64px, 4.8cqw);
   display: flex; align-items: center; justify-content: center;
 }
 .big-card {
-  position: relative; border: .5cqw solid #fffdf4; border-radius: 2.6cqw;
+  position: relative; border: .6cqw solid #fffdf4; border-radius: 3.2cqw;
   cursor: pointer; font-family: inherit; color: #4a3728; text-decoration: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqw;
-  box-shadow: 0 .6cqw 0 rgba(0,0,0,.14); min-height: max(96px, 12cqw);
+  box-shadow: 0 1cqw 2.6cqw rgba(122,84,40,.22), inset 0 0 0 .4cqw rgba(255,248,230,.65);
+  min-height: max(96px, 12cqw);
 }
-.big-card:active { transform: translateY(.3cqw); box-shadow: 0 .2cqw 0 rgba(0,0,0,.14); }
+.big-card:active { transform: translateY(.3cqw);
+  box-shadow: 0 .4cqw 1.2cqw rgba(122,84,40,.20); }
 .big-card .icon { font-size: max(44px, 5.2cqw); line-height: 1; }
 .big-card .label { font-size: max(32px, 3.4cqw); font-weight: 800; }
 .big-card .sub { font-size: max(20px, 1.7cqw); font-weight: 700; opacity: .75; }
@@ -132,7 +139,8 @@ body {
 }
 .teacher-modal.open { display: flex; }
 .teacher-box {
-  background: #fffdf4; border-radius: 24px; width: min(880px, 94vw);
+  background: #fff8e6; border: 6px solid #fffdf4; border-radius: 32px; width: min(880px, 94vw);
+  box-shadow: 0 18px 44px rgba(90,60,30,.30);
   max-height: 92vh; overflow-y: auto; padding: 28px 32px; color: #4a3728;
   font-size: 20px;
 }
@@ -156,5 +164,6 @@ body {
 .sound-btn {
   min-width: max(64px, 4.6cqw); min-height: max(64px, 4.6cqw);
   border: .35cqw solid #e8dcc0; border-radius: 50%; background: #fff8e6;
-  font-size: max(28px, 2.6cqw); cursor: pointer; box-shadow: 0 .35cqw 0 rgba(0,0,0,.12);
+  font-size: max(28px, 2.6cqw); cursor: pointer;
+  box-shadow: 0 .55cqw 1.4cqw rgba(122,84,40,.18);
 }

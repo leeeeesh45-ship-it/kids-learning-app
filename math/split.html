@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>모으기·가르기 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
+    background: rgba(255,248,230,.94); border: .3cqw solid #fffdf4; border-radius: 999px;
+    padding: .5cqw 1.8cqw; box-shadow: 0 .5cqw 1.4cqw rgba(122,84,40,.16); }
+  .mode-toggle { display: flex; gap: .7cqw; background: rgba(255,248,230,.94);
+    border: .35cqw solid #fffdf4; border-radius: 999px; padding: .45cqw;
+    box-shadow: 0 .5cqw 1.4cqw rgba(122,84,40,.16); }
+  .mode-btn { min-height: max(56px, 4.2cqw); min-width: max(96px, 10.5cqw);
+    border: none; border-radius: 999px; background: transparent; cursor: pointer;
+    font-family: inherit; font-size: max(25px, 2.3cqw); font-weight: 900; color: #8a6a4a; }
+  .mode-btn.on { background: #ffd9a8; color: #5d3d1e;
+    box-shadow: inset 0 0 0 .3cqw #fffdf4, 0 .3cqw .8cqw rgba(122,84,40,.20); }
+
+  .play { flex: 1; display: flex; flex-direction: column; gap: 1.4cqw;
+    margin-top: 1.4cqw; min-height: 0; }
+  .board {
+    position: relative; flex: 1; min-height: 0;
+    background: #fff8e6; border: .6cqw solid #fffdf4; border-radius: 3cqw;
+    box-shadow: 0 1cqw 2.6cqw rgba(122,84,40,.20), inset 0 0 0 .5cqw #fdf0d5;
+    padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; gap: 1.1cqw;
+  }
+  .board .stamp { right: 2cqw; top: 1.2cqw; }
+  .field { position: relative; flex: 1; min-height: 0; touch-action: none; }
+  .zone {
+    position: absolute; border-radius: 50%;
+    border: .55cqw solid #fffdf4;
+    box-shadow: 0 .7cqw 1.8cqw rgba(122,84,40,.16), inset 0 0 0 .6cqw rgba(255,255,255,.55);
+  }
+  .zone.src   { left: 22%; top: 0;    width: 56%; height: 40%; background: #fdf3da; }
+  .zone.left  { left: 2%;  bottom: 0; width: 45%; height: 46%; background: #ffe3e3; }
+  .zone.right { right: 2%; bottom: 0; width: 45%; height: 46%; background: #dcefff; }
+  .zone.basket-l { left: 2%;  top: 0; width: 45%; height: 42%; background: #ffe3e3; }
+  .zone.basket-r { right: 2%; top: 0; width: 45%; height: 42%; background: #dcefff; }
+  .zone.center   { left: 22%; bottom: 0; width: 56%; height: 46%; background: #e6f5d8; }
+  .zone .badge {
+    position: absolute; left: -1cqw; top: -1.2cqw;
+    min-width: max(56px, 4.6cqw); min-height: max(56px, 4.6cqw); padding: .2cqw 1.2cqw;
+    display: flex; align-items: center; justify-content: center;
+    background: #fffdf4; border: .35cqw solid #f0dcb4; border-radius: 999px;
+    font-size: max(30px, 2.9cqw); font-weight: 900; color: #5d3d1e;
+    box-shadow: 0 .45cqw 1.1cqw rgba(122,84,40,.18); z-index: 3;
+  }
+  .zone.right .badge, .zone.basket-r .badge { left: auto; right: -1cqw; }
+  .zone.left .badge, .zone.basket-l .badge { color: #c0392b; }
+  .zone.right .badge, .zone.basket-r .badge { color: #2e6db4; }
+  .arrow { position: absolute; font-size: max(36px, 3.6cqw); font-weight: 900;
+    color: #e0a458; text-shadow: 0 .2cqw 0 #fffdf4; pointer-events: none; z-index: 1; }
+  .berry {
+    position: absolute; width: 3.6cqw; z-index: 2; cursor: grab;
+    touch-action: none; user-select: none; -webkit-user-drag: none;
+    filter: drop-shadow(0 .35cqw .35cqw rgba(122,84,40,.28));
+    transition: left .32s ease, top .32s ease, transform .15s ease;
+  }
+  .berry.dragging { cursor: grabbing; transition: transform .15s ease; z-index: 6; }
+  .berry.locked { cursor: default; }
+
+  .tenframe { display: none; align-items: center; gap: 1.4cqw; justify-content: center; }
+  .tenframe.show { display: flex; }
+  .tf-cells { display: flex; gap: .55cqw; }
+  .tf-cell { width: 3.6cqw; height: 3.6cqw; border-radius: 1.1cqw;
+    border: .4cqw solid #e8d5ae; background: #fffdf4;
+    box-shadow: inset 0 .3cqw .7cqw rgba(122,84,40,.10); }
+  .tf-cell.filled { background: #ffb3b3; border-color: #fffdf4; }
+  .tf-label { font-size: max(24px, 2.2cqw); font-weight: 900; color: #7a5a34;
+    background: #fffdf4; border-radius: 999px; padding: .5cqw 1.8cqw;
+    border: .3cqw solid #f0dcb4; }
+
+  .action-row { min-height: max(84px, 8.2cqw); display: flex; align-items: center;
+    justify-content: center; gap: 1.6cqw; }
+  .done-btn, .next-btn {
+    display: none; min-width: 36cqw; min-height: max(80px, 7.2cqw);
+    border-radius: 999px; cursor: pointer; border: .5cqw solid #fffdf4;
+    background: #66bb6a; color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900;
+    box-shadow: 0 .8cqw 1.8cqw rgba(70,130,70,.32);
+  }
+  .done-btn.show, .next-btn.show { display: block; }
+  .done-btn:disabled { background: #cdbfa5; cursor: default; box-shadow: none; }
+  .choices { display: none; gap: 1.6cqw; justify-content: center; }
+  .choices.show { display: flex; }
+  .choice {
+    flex: 0 0 22cqw; min-height: max(84px, 8.2cqw); border-radius: 2.4cqw; cursor: pointer;
+    border: .5cqw solid #fffdf4; font-family: inherit;
+    font-size: max(50px, 5.2cqw); font-weight: 900; color: #5d3d1e;
+    box-shadow: 0 .7cqw 1.6cqw rgba(122,84,40,.20);
+  }
+  .choice:active { transform: translateY(.25cqw); }
+  .choice:nth-child(1) { background: #ffd9e3; }
+  .choice:nth-child(2) { background: #fff3d6; }
+  .choice:nth-child(3) { background: #d8f0d0; }
+  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="index.html">◀ 수학 메뉴</a>
+      <span class="title-pill">🧺 모으기·가르기</span>
+      <div class="mode-toggle" role="group" aria-label="모으기 가르기 고르기">
+        <button type="button" class="mode-btn" id="mode-gather">모으기</button>
+        <button type="button" class="mode-btn" id="mode-split">가르기</button>
+      </div>
+      <span class="spacer"></span>
+      <span class="stars" id="stars">⭐ 0</span>
+      <span data-sound-slot></span>
+    </div>
+
+    <div class="play">
+      <section class="board" aria-label="딸기 모으기 가르기">
+        <div class="msg" id="msg">딸기를 끌어다 놓아봐요</div>
+        <div class="field" id="field"></div>
+        <div class="tenframe" id="tenframe" aria-hidden="true">
+          <div class="tf-cells" id="tf-cells"></div>
+          <div class="tf-label" id="tf-label"></div>
+        </div>
+        <div class="stamp" id="stamp">✓</div>
+      </section>
+
+      <div class="action-row">
+        <button type="button" class="done-btn" id="done">다 했어요 ✓</button>
+        <div class="choices" id="choices" aria-label="숫자 고르기"></div>
+        <button type="button" class="next-btn" id="next">다음 문제 ▶</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../shared/strawberry.js"></script>
+<script src="../shared/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var field = document.getElementById("field");
+  var msgEl = document.getElementById("msg");
+  var stampEl = document.getElementById("stamp");
+  var doneBtn = document.getElementById("done");
+  var nextBtn = document.getElementById("next");
+  var choicesEl = document.getElementById("choices");
+  var starsEl = document.getElementById("stars");
+  var tenEl = document.getElementById("tenframe");
+  var tfCells = document.getElementById("tf-cells");
+  var tfLabel = document.getElementById("tf-label");
+  var modeGatherBtn = document.getElementById("mode-gather");
+  var modeSplitBtn = document.getElementById("mode-split");
+
+  var mode = "split";        /* "split" 가르기 / "gather" 모으기 */
+  var total = 0, partA = 0, partB = 0;
+  var items = [];            /* {el, zone, slot} */
+  var zoneEls = {};          /* zone 이름 -> 엘리먼트 */
+  var phase = "drag";        /* drag -> ask -> done */
+  var askQueue = [];        /* 물어볼 개수 [{zone, answer, label}] */
+  var askAt = 0;
+  var retries = 0, askRetries = 0, firstTryCorrect = 0, askTotal = 0;
+  var stars = 0;
+  var lastKey = "";
+
+  var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
+
+  function maxN() {
+    var m = parseInt(TD.settings.splitMax, 10);
+    if (!m || m < 3) m = 3;
+    return Math.min(10, m);
+  }
+
+  /* ---------- 문제 만들기: 0 미허용, 양쪽 최소 1개 ---------- */
+  function makeProblem() {
+    var hi = maxN();
+    var guard = 0, key = "";
+    do {
+      total = TD.randInt(3, hi);
+      partA = TD.randInt(1, total - 1);
+      partB = total - partA;
+      key = mode + ":" + total + ":" + partA;
+    } while (key === lastKey && guard++ < 20);
+    lastKey = key;
+  }
+
+  function zoneNames() {
+    return mode === "split" ? ["src", "left", "right"] : ["basket-l", "basket-r", "center"];
+  }
+  function dropZones() {
+    return mode === "split" ? ["src", "left", "right"] : ["basket-l", "basket-r", "center"];
+  }
+
+  function buildField() {
+    field.innerHTML = "";
+    items = [];
+    zoneEls = {};
+    var defs = mode === "split"
+      ? [["src", "src"], ["left", "left"], ["right", "right"]]
+      : [["basket-l", "basket-l"], ["basket-r", "basket-r"], ["center", "center"]];
+    defs.forEach(function (d) {
+      var z = document.createElement("div");
+      z.className = "zone " + d[1];
+      z.dataset.zone = d[0];
+      if (d[0] !== "src") {
+        var badge = document.createElement("div");
+        badge.className = "badge";
+        badge.textContent = "0";
+        z.appendChild(badge);
+      }
+      field.appendChild(z);
+      zoneEls[d[0]] = z;
+    });
+    /* 움직임 방향 화살표 */
+    var arrows = mode === "split"
+      ? [["↙", "27%", "42%"], ["↘", "68%", "42%"]]
+      : [["↘", "27%", "44%"], ["↙", "68%", "44%"]];
+    arrows.forEach(function (a) {
+      var el = document.createElement("div");
+      el.className = "arrow";
+      el.textContent = a[0];
+      el.style.left = a[1];
+      el.style.top = a[2];
+      field.appendChild(el);
+    });
+
+    var startZones = [];
+    if (mode === "split") {
+      for (var i = 0; i < total; i++) startZones.push("src");
+    } else {
+      for (var a = 0; a < partA; a++) startZones.push("basket-l");
+      for (var b = 0; b < partB; b++) startZones.push("basket-r");
+    }
+    startZones.forEach(function (zone) {
+      var img = document.createElement("img");
+      img.className = "berry";
+      img.src = window.STRAWBERRY_SRC;
+      img.alt = "";
+      img.draggable = false;
+      field.appendChild(img);
+      var item = { el: img, zone: zone, slot: -1 };
+      items.push(item);
+      attachDrag(item);
+    });
+    layoutAll(false);
+    updateBadges();
+  }
+
+  /* ---------- 슬롯 배치: 격자 스냅, 겹침 없음 ---------- */
+  function slotPos(zone, slot) {
+    var zr = zoneEls[zone].getBoundingClientRect();
+    var fr = field.getBoundingClientRect();
+    var cols = 5;
+    var col = slot % cols, row = Math.floor(slot / cols);
+    var berryW = fr.width * 0.04; /* field 너비 대비 대략값, 아래에서 실제 크기로 보정 */
+    var bw = items.length && items[0].el.offsetWidth ? items[0].el.offsetWidth : berryW;
+    var bh = items.length && items[0].el.offsetHeight ? items[0].el.offsetHeight : bw * 1.35;
+    var padX = zr.width * 0.10, padY = zr.height * 0.06;
+    var usableW = zr.width - padX * 2, usableH = zr.height - padY * 2;
+    var x = (zr.left - fr.left) + padX + usableW * (col + 0.5) / cols - bw / 2;
+    var y = (zr.top - fr.top) + padY + usableH * (row + 0.5) / 2 - bh / 2;
+    return { x: x, y: y };
+  }
+  function place(item) {
+    var p = slotPos(item.zone, item.slot);
+    item.el.style.left = p.x + "px";
+    item.el.style.top = p.y + "px";
+  }
+  function layoutAll() {
+    var counters = {};
+    items.forEach(function (item) {
+      if (item.slot < 0) {
+        var used = items.filter(function (o) { return o.zone === item.zone && o.slot >= 0; })
+          .map(function (o) { return o.slot; });
+        var s = 0;
+        while (used.indexOf(s) >= 0) s++;
+        item.slot = s;
+      }
+      counters[item.zone] = (counters[item.zone] || 0) + 1;
+    });
+    items.forEach(place);
+  }
+  function freeSlot(zone, except) {
+    var used = items.filter(function (o) { return o !== except && o.zone === zone; })
+      .map(function (o) { return o.slot; });
+    var s = 0;
+    while (used.indexOf(s) >= 0) s++;
+    return s;
+  }
+  function countIn(zone) {
+    return items.filter(function (o) { return o.zone === zone; }).length;
+  }
+  function updateBadges() {
+    Object.keys(zoneEls).forEach(function (name) {
+      var badge = zoneEls[name].querySelector(".badge");
+      if (badge) badge.textContent = String(countIn(name));
+    });
+  }
+
+  /* ---------- 끌어다 놓기 ---------- */
+  function attachDrag(item) {
+    var drag = null;
+    item.el.addEventListener("pointerdown", function (e) {
+      if (phase !== "drag") return;
+      e.preventDefault();
+      var r = item.el.getBoundingClientRect();
+      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top,
+               fromZone: item.zone, fromSlot: item.slot };
+      item.el.setPointerCapture(e.pointerId);
+      item.el.classList.add("dragging");
+      item.el.style.transform = "scale(1.15)";
+    });
+    item.el.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var fr = field.getBoundingClientRect();
+      var x = e.clientX - fr.left - drag.dx;
+      var y = e.clientY - fr.top - drag.dy;
+      x = Math.max(0, Math.min(fr.width - item.el.offsetWidth, x));
+      y = Math.max(0, Math.min(fr.height - item.el.offsetHeight, y));
+      item.el.style.left = x + "px";
+      item.el.style.top = y + "px";
+    });
+    function finish(e) {
+      if (!drag) return;
+      var fr = field.getBoundingClientRect();
+      var cx = item.el.offsetLeft + item.el.offsetWidth / 2;
+      var cy = item.el.offsetTop + item.el.offsetHeight / 2;
+      var target = null;
+      dropZones().forEach(function (name) {
+        var zr = zoneEls[name].getBoundingClientRect();
+        var zx = zr.left - fr.left, zy = zr.top - fr.top;
+        if (cx >= zx && cx <= zx + zr.width && cy >= zy && cy <= zy + zr.height) target = name;
+      });
+      item.el.classList.remove("dragging");
+      item.el.style.transform = "";
+      if (target) {
+        item.zone = target;
+        item.slot = freeSlot(target, item);
+      } else {
+        item.zone = drag.fromZone;
+        item.slot = drag.fromSlot;
+      }
+      drag = null;
+      place(item);
+      updateBadges();
+      TD.playSound("tap");
+      checkDragDone();
+    }
+    item.el.addEventListener("pointerup", finish);
+    item.el.addEventListener("pointercancel", finish);
+  }
+
+  function checkDragDone() {
+    if (phase !== "drag") return;
+    if (mode === "split") {
+      var left = countIn("left"), right = countIn("right"), src = countIn("src");
+      if (src > 0) {
+        msgEl.textContent = "딸기 " + total + "개를 두 접시에 나눠 담아봐요";
+        doneBtn.disabled = true;
+      } else if (left === 0 || right === 0) {
+        /* 0 미허용: 한쪽이 비면 완료 불가 */
+        msgEl.textContent = "양쪽 접시에 모두 담아봐요 🍓";
+        doneBtn.disabled = true;
+      } else {
+        msgEl.textContent = "잘 나눴어요! '다 했어요'를 눌러봐요";
+        doneBtn.disabled = false;
+      }
+    } else {
+      var center = countIn("center");
+      if (center < total) {
+        msgEl.textContent = "두 바구니 딸기를 가운데로 모아봐요";
+        doneBtn.disabled = true;
+      } else {
+        msgEl.textContent = "다 모았어요! '다 했어요'를 눌러봐요";
+        doneBtn.disabled = false;
+      }
+    }
+  }
+
+  /* ---------- 텐프레임 (교사 토글 ON일 때만, 기본 OFF) ---------- */
+  function renderTenFrame() {
+    if (!TD.settings.tenFrame) { tenEl.classList.remove("show"); return; }
+    tenEl.classList.add("show");
+    tfCells.innerHTML = "";
+    for (var i = 0; i < 10; i++) {
+      var c = document.createElement("div");
+      c.className = "tf-cell" + (i < total ? " filled" : "");
+      tfCells.appendChild(c);
+    }
+    tfLabel.textContent = "10칸 중 " + total + "칸 채웠어요 · " + (10 - total) + "칸 남았어요";
+  }
+
+  /* ---------- 개수 고르기 ---------- */
+  function showChoices() {
+    var q = askQueue[askAt];
+    msgEl.textContent = q.label;
+    choicesEl.innerHTML = "";
+    TD.adjacentChoices(q.answer).forEach(function (value) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.textContent = String(value);
+      btn.addEventListener("click", function () { choose(value, btn); });
+      choicesEl.appendChild(btn);
+    });
+  }
+  function choose(value, btn) {
+    if (phase !== "ask") return;
+    var q = askQueue[askAt];
+    if (value !== q.answer) {
+      retries++;
+      askRetries++;
+      msgEl.textContent = "다시 세어봐요 🔍";
+      TD.playSound("wrong");
+      btn.classList.remove("wiggle"); void btn.offsetWidth;
+      btn.classList.add("wiggle");
+      return;
+    }
+    if (askRetries === 0) firstTryCorrect++;
+    askRetries = 0;
+    btn.classList.add("correct");
+    askAt++;
+    if (askAt < askQueue.length) {
+      TD.playSound("tap");
+      showChoices();
+      return;
+    }
+    finishProblem();
+  }
+
+  function finishProblem() {
+    phase = "done";
+    stars++;
+    starsEl.textContent = "⭐ " + stars;
+    choicesEl.classList.remove("show");
+    stampEl.classList.remove("show"); void stampEl.offsetWidth;
+    stampEl.classList.add("show");
+    var praise = PRAISE[TD.randInt(0, PRAISE.length - 1)];
+    if (mode === "split") {
+      msgEl.textContent = praise + " " + total + "을(를) " + countIn("left") +
+        "과 " + countIn("right") + "로 갈랐어요!";
+    } else {
+      msgEl.textContent = praise + " " + partA + "개와 " + partB +
+        "개를 모으면 " + total + "개예요!";
+    }
+    TD.playSound("correct");
+    TD.addRecord({
+      activity: mode === "split" ? "가르기" : "모으기",
+      range: "3~" + maxN() + " 중 " + total,
+      total: askTotal,
+      firstTryCorrect: firstTryCorrect,
+      retries: retries,
+      completed: 1
+    });
+    nextBtn.classList.add("show");
+  }
+
+  doneBtn.addEventListener("click", function () {
+    if (phase !== "drag" || doneBtn.disabled) return;
+    phase = "ask";
+    items.forEach(function (item) { item.el.classList.add("locked"); });
+    doneBtn.classList.remove("show");
+    choicesEl.classList.add("show");
+    if (mode === "split") {
+      askQueue = [
+        { answer: countIn("left"), label: "왼쪽 접시에 몇 개예요?" },
+        { answer: countIn("right"), label: "오른쪽 접시에 몇 개예요?" }
+      ];
+    } else {
+      askQueue = [{ answer: total, label: "모두 몇 개예요? 세어봐요" }];
+    }
+    askTotal = askQueue.length;
+    askAt = 0;
+    askRetries = 0;
+    TD.playSound("tap");
+    showChoices();
+  });
+
+  function newProblem() {
+    makeProblem();
+    phase = "drag";
+    retries = 0; askRetries = 0; firstTryCorrect = 0; askTotal = 0; askAt = 0;
+    stampEl.classList.remove("show");
+    nextBtn.classList.remove("show");
+    choicesEl.classList.remove("show");
+    doneBtn.classList.add("show");
+    doneBtn.disabled = true;
+    modeGatherBtn.classList.toggle("on", mode === "gather");
+    modeSplitBtn.classList.toggle("on", mode === "split");
+    buildField();
+    renderTenFrame();
+    msgEl.textContent = mode === "split"
+      ? "딸기 " + total + "개를 두 접시에 나눠 담아봐요"
+      : "두 바구니 딸기를 가운데로 모아봐요";
+    /* 딸기 이미지 로드 후 실제 크기로 슬롯 다시 맞춤 */
+    requestAnimationFrame(function () { layoutAll(); });
+  }
+
+  function setMode(next) {
+    if (mode === next) return;
+    mode = next;
+    lastKey = "";
+    TD.playSound("tap");
+    newProblem();
+  }
+  modeGatherBtn.addEventListener("click", function () { setMode("gather"); });
+  modeSplitBtn.addEventListener("click", function () { setMode("split"); });
+  nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
+  window.addEventListener("resize", function () { layoutAll(); });
+
+  TD.init({ onSettingsChanged: function () { lastKey = ""; newProblem(); } });
+  newProblem();
+})();
+</script>
+</body>
+</html>
