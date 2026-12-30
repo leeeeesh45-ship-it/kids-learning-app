@@ -28,7 +28,8 @@
     padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; gap: 1.1cqw;
   }
   .board .stamp { right: 2cqw; top: 1.2cqw; }
-  .field { position: relative; flex: 1; min-height: 0; touch-action: none; }
+  .field { position: relative; flex: 1; min-height: 0; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .zone {
     position: absolute; border-radius: 50%;
     border: max(4px, .45cqw) solid #ffffff;
@@ -53,18 +54,29 @@
   .zone.right .badge, .zone.basket-r .badge { color: #2e6db4; }
   .arrow { position: absolute; font-size: max(36px, 3.6cqw); font-weight: 900;
     color: #c9812e; text-shadow: 0 1px 0 #fffdf6, 0 0 .4cqw #fffdf6; pointer-events: none; z-index: 1; }
+  /* 끌어다 놓는 스티커: 래퍼(.berry)가 포인터를 받고 안쪽 img는 터치·이미지 끌기를 차단 */
   .berry {
-    position: absolute; width: 3.0cqw; z-index: 2; cursor: grab;
-    touch-action: none; user-select: none; -webkit-user-drag: none;
-    object-fit: contain;
+    position: absolute; width: 3.0cqw; height: 3.77cqw; z-index: 2; cursor: grab;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-user-drag: none; -webkit-touch-callout: none;
     filter: drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .3cqw .3cqw rgba(55,40,30,.22));
-    transition: left .32s ease, top .32s ease, transform .15s ease;
+    transition: left .3s cubic-bezier(.2,.75,.3,1), top .3s cubic-bezier(.2,.75,.3,1), transform .15s ease;
+    will-change: left, top, transform;
   }
-  /* 스티커 비율에 맞춰 크기만 다르게 (찌그러짐 없이 슬롯 안에 들어오도록) */
-  .berry.flower { width: 2.7cqw; }
-  .berry.butterfly, .berry.cloud { width: 5.2cqw; }
-  .berry.sun { width: 3.3cqw; }
-  .berry.dragging { cursor: grabbing; transition: transform .15s ease; z-index: 6; }
+  .berry img {
+    display: block; width: 100%; height: 100%; object-fit: contain;
+    pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none;
+  }
+  /* 스티커 비율에 맞춘 기본 크기 (JS가 5×2 슬롯 칸에 맞게 상한을 계산해 inline 크기로 보정) */
+  .berry.flower { width: 2.7cqw; height: 4.60cqw; }
+  .berry.butterfly { width: 5.2cqw; height: 3.66cqw; }
+  .berry.cloud { width: 5.2cqw; height: 3.64cqw; }
+  .berry.sun { width: 3.3cqw; height: 3.31cqw; }
+  .berry.is-dragging {
+    cursor: grabbing; z-index: 8; transition: transform .12s ease;
+    transform: scale(1.12);
+    filter: drop-shadow(0 0 2px rgba(60,50,40,.30)) drop-shadow(0 .8cqw .9cqw rgba(55,40,30,.34));
+  }
   .berry.locked { cursor: default; }
 
   .tenframe { display: none; align-items: center; gap: 1.4cqw; justify-content: center; }
@@ -171,6 +183,10 @@
   var lastKey = "";
 
   var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
+  /* 투명 5×2 슬롯: 접시(zone)마다 5열×2행=10칸 좌표계(가시 격자 없음) */
+  var SLOT_COLS = 5, SLOT_ROWS = 2, SLOT_COUNT = SLOT_COLS * SLOT_ROWS;
+  /* 스티커 원본 비율(너비/높이) — 이미지 로드 전에도 찌그러짐 없이 크기 계산 */
+  var ASPECT = { strawberry: 207 / 260, flower: 141 / 240, butterfly: 240 / 169, cloud: 240 / 168, sun: 239 / 240 };
 
   function maxN() {
     var m = parseInt(TD.settings.splitMax, 10);
@@ -239,19 +255,24 @@
       for (var b = 0; b < partB; b++) startZones.push("basket-r");
     }
     startZones.forEach(function (zone) {
+      /* .berry 래퍼가 포인터를 받고, 안쪽 img는 pointer-events:none으로 이미지 끌기 차단 */
+      var wrap = document.createElement("div");
+      wrap.className = "berry " + paperItem.key;
       var img = document.createElement("img");
-      img.className = "berry " + paperItem.key;
       img.src = paperItem.src;
       img.alt = paperItem.name;
       img.draggable = false;
-      /* 스티커 이미지가 늦게 로드돼도 실제 높이로 슬롯을 다시 맞춤 */
+      /* 스티커 이미지가 늦게 로드돼도 실제 비율로 슬롯을 다시 맞춤 */
       img.addEventListener("load", function () { layoutAll(); });
-      field.appendChild(img);
-      var item = { el: img, zone: zone, slot: -1 };
-      items.push(item);
-      attachDrag(item);
+      wrap.appendChild(img);
+      field.appendChild(wrap);
+      var it = { el: wrap, img: img, zone: zone, slot: -1 };
+      items.push(it);
+      attachDrag(it);
     });
-    layoutAll(false);
+    /* 문제 시작 시 10개 슬롯 인덱스를 Fisher-Yates로 섞어 무작위 슬롯에 배치 */
+    assignRandomSlots();
+    layoutAll();
     updateBadges();
   }
 
@@ -262,39 +283,60 @@
     return (field.offsetWidth && fr.width) ? (fr.width / field.offsetWidth) : 1;
   }
 
-  /* ---------- 슬롯 배치: 격자 스냅, 겹침 없음 ---------- */
-  function slotPos(zone, slot) {
+  /* ---------- 투명 5×2 슬롯(접시마다 10칸) ---------- */
+  /* offset*는 transform: scale과 무관한 로컬 CSS 좌표(field 기준) */
+  function zoneMetrics(zone) {
     var zEl = zoneEls[zone];
-    /* offset*는 transform: scale과 무관한 로컬 CSS 좌표(field 기준) */
-    var zx = zEl.offsetLeft, zy = zEl.offsetTop;
     var zw = zEl.offsetWidth, zh = zEl.offsetHeight;
-    var cols = 5;
-    var col = slot % cols, row = Math.floor(slot / cols);
-    var berryW = field.offsetWidth * 0.04; /* field 너비 대비 대략값, 아래에서 실제 크기로 보정 */
-    var bw = items.length && items[0].el.offsetWidth ? items[0].el.offsetWidth : berryW;
-    var bh = items.length && items[0].el.offsetHeight ? items[0].el.offsetHeight : bw * 1.35;
-    var padX = zw * 0.10, padY = zh * 0.06;
+    var padX = zw * 0.12, padY = zh * 0.10; /* 타원형 접시 안쪽에 5×2 칸이 들어가도록 */
     var usableW = zw - padX * 2, usableH = zh - padY * 2;
-    var x = zx + padX + usableW * (col + 0.5) / cols - bw / 2;
-    var y = zy + padY + usableH * (row + 0.5) / 2 - bh / 2;
-    return { x: x, y: y };
+    return { x: zEl.offsetLeft, y: zEl.offsetTop, w: zw, h: zh, padX: padX, padY: padY,
+             cellW: usableW / SLOT_COLS, cellH: usableH / SLOT_ROWS };
   }
-  function place(item) {
-    var p = slotPos(item.zone, item.slot);
-    item.el.style.left = p.x + "px";
-    item.el.style.top = p.y + "px";
+  function slotCenterIn(m, slot) {
+    var col = slot % SLOT_COLS, row = Math.floor(slot / SLOT_COLS);
+    return { x: m.x + m.padX + m.cellW * (col + 0.5),
+             y: m.y + m.padY + m.cellH * (row + 0.5) };
+  }
+  function slotCenter(zone, slot) { return slotCenterIn(zoneMetrics(zone), slot); }
+  function assignRandomSlots() {
+    /* 접시별로 10개 슬롯 인덱스를 Fisher-Yates(TD.shuffle)로 섞어 앞에서부터 배정 */
+    var byZone = {};
+    items.forEach(function (it) { (byZone[it.zone] = byZone[it.zone] || []).push(it); });
+    Object.keys(byZone).forEach(function (zone) {
+      var order = TD.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      byZone[zone].forEach(function (it, i) { it.slot = order[i]; });
+    });
+  }
+  function aspectOf(it) {
+    var img = it.img;
+    if (img && img.naturalWidth && img.naturalHeight) return img.naturalWidth / img.naturalHeight;
+    return ASPECT[paperItem.key] || 1;
+  }
+  function place(it) {
+    var c = slotCenter(it.zone, it.slot);
+    it.el.style.left = (c.x - it.el.offsetWidth / 2) + "px";
+    it.el.style.top = (c.y - it.el.offsetHeight / 2) + "px";
   }
   function layoutAll() {
-    var counters = {};
-    items.forEach(function (item) {
-      if (item.slot < 0) {
-        var used = items.filter(function (o) { return o.zone === item.zone && o.slot >= 0; })
-          .map(function (o) { return o.slot; });
-        var s = 0;
-        while (used.indexOf(s) >= 0) s++;
-        item.slot = s;
-      }
-      counters[item.zone] = (counters[item.zone] || 0) + 1;
+    if (!items.length) return;
+    /* 1) CSS 기본 크기(cqw)로 되돌린 뒤 현재 배율의 실제 px 너비를 읽는다 */
+    items.forEach(function (it) { it.el.style.width = ""; it.el.style.height = ""; });
+    var bases = items.map(function (it) { return it.el.offsetWidth; });
+    /* 2) 인접 슬롯과 겹치지 않게 칸(cell)의 88%×86% 안으로 상한, 비율 유지(object-fit:contain) */
+    items.forEach(function (it, i) {
+      var m = zoneMetrics(it.zone);
+      var ratio = aspectOf(it); /* 너비/높이 */
+      var maxW = m.cellW * 0.88, maxH = m.cellH * 0.86;
+      var w = bases[i] || m.cellW * 0.6;
+      if (w > maxW) w = maxW;
+      if (w / ratio > maxH) w = maxH * ratio;
+      it.el.style.width = w + "px";
+      it.el.style.height = (w / ratio) + "px";
+    });
+    /* 3) 슬롯이 비어 있는 항목은 빈 칸부터 (무작위 배정은 문제 시작 때만) */
+    items.forEach(function (it) {
+      if (it.slot < 0 || it.slot >= SLOT_COUNT) it.slot = freeSlot(it.zone, it);
     });
     items.forEach(place);
   }
@@ -302,8 +344,40 @@
     var used = items.filter(function (o) { return o !== except && o.zone === zone; })
       .map(function (o) { return o.slot; });
     var s = 0;
-    while (used.indexOf(s) >= 0) s++;
+    while (s < SLOT_COUNT && used.indexOf(s) >= 0) s++;
+    if (s >= SLOT_COUNT) { /* 이론상 없음(최대 10개) */ s = 0; }
     return s;
+  }
+  /* 드롭 지점과 가장 가까운 빈 슬롯(이미 찬 칸은 건너뜀) */
+  function nearestEmptySlot(zone, px, py, except) {
+    var used = {};
+    items.forEach(function (o) {
+      if (o !== except && o.zone === zone && o.slot >= 0) used[o.slot] = true;
+    });
+    var m = zoneMetrics(zone);
+    var best = -1, bestD = Infinity;
+    for (var s = 0; s < SLOT_COUNT; s++) {
+      if (used[s]) continue;
+      var c = slotCenterIn(m, s);
+      var dx = c.x - px, dy = c.y - py;
+      var d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = s; }
+    }
+    return best;
+  }
+  /* 접시 바운딩 박스 + 화면 기준 약 16px 여유 패딩 안이면 드롭 성공(가까운 접시 우선) */
+  function zoneAt(px, py) {
+    var pad = 16 / fieldScale();
+    var best = null, bestDist = Infinity;
+    dropZones().forEach(function (name) {
+      var z = zoneEls[name];
+      var zx = z.offsetLeft, zy = z.offsetTop, zw = z.offsetWidth, zh = z.offsetHeight;
+      var dx = px < zx ? zx - px : (px > zx + zw ? px - (zx + zw) : 0);
+      var dy = py < zy ? zy - py : (py > zy + zh ? py - (zy + zh) : 0);
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist <= pad && dist < bestDist) { bestDist = dist; best = name; }
+    });
+    return best;
   }
   function countIn(zone) {
     return items.filter(function (o) { return o.zone === zone; }).length;
@@ -315,61 +389,66 @@
     });
   }
 
-  /* ---------- 끌어다 놓기 ---------- */
-  function attachDrag(item) {
+  /* ---------- 끌어다 놓기 (터치·펜·마우스 공통) ---------- */
+  field.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  function attachDrag(it) {
+    var el = it.el;
     var drag = null;
-    item.el.addEventListener("pointerdown", function (e) {
-      if (phase !== "drag") return;
+    el.addEventListener("pointerdown", function (e) {
+      if (phase !== "drag" || drag) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
       var s = fieldScale();
-      var r = item.el.getBoundingClientRect();
+      var r = el.getBoundingClientRect();
       /* 뷰포트 픽셀 차이를 scale로 나눠 로컬 CSS 좌표로 변환 */
-      drag = { dx: (e.clientX - r.left) / s, dy: (e.clientY - r.top) / s,
-               fromZone: item.zone, fromSlot: item.slot };
-      item.el.setPointerCapture(e.pointerId);
-      item.el.classList.add("dragging");
-      item.el.style.transform = "scale(1.15)";
-    });
-    item.el.addEventListener("pointermove", function (e) {
-      if (!drag) return;
+      drag = { id: e.pointerId, dx: (e.clientX - r.left) / s, dy: (e.clientY - r.top) / s,
+               fromZone: it.zone, fromSlot: it.slot };
+      try { el.setPointerCapture(e.pointerId); } catch (_) { /* 캡처 실패해도 계속 */ }
+      el.classList.add("is-dragging");
+    }, { passive: false });
+    el.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      e.preventDefault();
       var fr = field.getBoundingClientRect();
       var s = fieldScale();
       var x = (e.clientX - fr.left) / s - drag.dx;
       var y = (e.clientY - fr.top) / s - drag.dy;
-      x = Math.max(0, Math.min(field.offsetWidth - item.el.offsetWidth, x));
-      y = Math.max(0, Math.min(field.offsetHeight - item.el.offsetHeight, y));
-      item.el.style.left = x + "px";
-      item.el.style.top = y + "px";
-    });
+      x = Math.max(0, Math.min(field.offsetWidth - el.offsetWidth, x));
+      y = Math.max(0, Math.min(field.offsetHeight - el.offsetHeight, y));
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+    }, { passive: false });
     function finish(e) {
       if (!drag) return;
-      /* 아이템·접시 모두 offset*(로컬 CSS 좌표)로 비교해 scale과 무관하게 판정 */
-      var cx = item.el.offsetLeft + item.el.offsetWidth / 2;
-      var cy = item.el.offsetTop + item.el.offsetHeight / 2;
-      var target = null;
-      dropZones().forEach(function (name) {
-        var zEl = zoneEls[name];
-        var zx = zEl.offsetLeft, zy = zEl.offsetTop;
-        var zw = zEl.offsetWidth, zh = zEl.offsetHeight;
-        if (cx >= zx && cx <= zx + zw && cy >= zy && cy <= zy + zh) target = name;
-      });
-      item.el.classList.remove("dragging");
-      item.el.style.transform = "";
-      if (target) {
-        item.zone = target;
-        item.slot = freeSlot(target, item);
-      } else {
-        item.zone = drag.fromZone;
-        item.slot = drag.fromSlot;
-      }
+      if (e && e.pointerId != null && e.pointerId !== drag.id) return;
+      var d = drag;
       drag = null;
-      place(item);
+      try {
+        if (el.hasPointerCapture && el.hasPointerCapture(d.id)) el.releasePointerCapture(d.id);
+      } catch (_) { /* 무시 */ }
+      /* 아이템·접시 모두 offset*(로컬 CSS 좌표)로 비교해 scale과 무관하게 판정 */
+      var cx = el.offsetLeft + el.offsetWidth / 2;
+      var cy = el.offsetTop + el.offsetHeight / 2;
+      var target = zoneAt(cx, cy);
+      el.classList.remove("is-dragging");
+      if (target) {
+        it.zone = target;
+        var ns = nearestEmptySlot(target, cx, cy, it);
+        it.slot = ns >= 0 ? ns : freeSlot(target, it);
+      } else {
+        /* 접시 밖: 원래 슬롯으로 부드럽게 복귀 */
+        it.zone = d.fromZone;
+        it.slot = d.fromSlot;
+      }
+      place(it);
       updateBadges();
       TD.playSound("tap");
       checkDragDone();
     }
-    item.el.addEventListener("pointerup", finish);
-    item.el.addEventListener("pointercancel", finish);
+    el.addEventListener("pointerup", finish);
+    el.addEventListener("pointercancel", finish);
+    /* 캡처가 예기치 않게 풀려도 드래그 상태가 남지 않게 */
+    el.addEventListener("lostpointercapture", finish);
   }
 
   function checkDragDone() {
