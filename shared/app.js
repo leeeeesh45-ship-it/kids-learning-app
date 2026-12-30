@@ -268,21 +268,28 @@
     if (!stage) return;
     var portrait = window.matchMedia("(orientation: portrait)").matches;
     var allowed = document.body.classList.contains("allow-portrait");
+    var wasFit = document.body.classList.contains("portrait-fit");
+    var prevW = stage.style.width, prevH = stage.style.height, prevT = stage.style.transform;
     if (!portrait || !allowed) {
       document.body.classList.remove("portrait-fit");
       stage.style.width = "";
       stage.style.height = "";
       stage.style.flex = "";
       stage.style.transform = "";
-      return;
+    } else {
+      var scale = Math.min(window.innerWidth / PORTRAIT_BASE_W, window.innerHeight / PORTRAIT_BASE_H);
+      document.body.classList.add("portrait-fit");
+      stage.style.width = PORTRAIT_BASE_W + "px";
+      stage.style.height = PORTRAIT_BASE_H + "px";
+      stage.style.flex = "none";
+      stage.style.transform = "scale(" + scale + ")";
+      stage.style.transformOrigin = "center center";
     }
-    var scale = Math.min(window.innerWidth / PORTRAIT_BASE_W, window.innerHeight / PORTRAIT_BASE_H);
-    document.body.classList.add("portrait-fit");
-    stage.style.width = PORTRAIT_BASE_W + "px";
-    stage.style.height = PORTRAIT_BASE_H + "px";
-    stage.style.flex = "none";
-    stage.style.transform = "scale(" + scale + ")";
-    stage.style.transformOrigin = "center center";
+    var changed = wasFit !== document.body.classList.contains("portrait-fit") ||
+      prevW !== stage.style.width || prevH !== stage.style.height || prevT !== stage.style.transform;
+    /* 스테이지 크기·배율이 바뀌면 페이지들이 좌표를 다시 계산하도록 resize를 알린다
+       (다음 호출에서는 changed=false라 재진입하지 않음) */
+    if (changed) window.dispatchEvent(new Event("resize"));
   }
 
   function soundButton() {
