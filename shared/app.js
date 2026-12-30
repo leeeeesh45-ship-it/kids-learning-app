@@ -206,10 +206,21 @@
   }
 
   function injectRotateOverlay() {
+    var ALLOW_PORTRAIT_KEY = "todaktodak_allow_portrait";
     var o = document.createElement("div");
     o.className = "rotate-overlay";
-    o.innerHTML = '<div class="r-icon">🔄</div><div class="r-text">가로로 돌려주세요</div>';
+    o.innerHTML = '<div class="r-icon">🔄</div><div class="r-text">가로로 돌려주세요</div>' +
+      '<button type="button" class="r-dismiss">세로로 그냥 보기</button>';
     document.body.appendChild(o);
+    try {
+      if (sessionStorage.getItem(ALLOW_PORTRAIT_KEY) === "1") {
+        document.body.classList.add("allow-portrait");
+      }
+    } catch (e) { /* 스토리지 차단 무시 */ }
+    o.querySelector(".r-dismiss").addEventListener("click", function () {
+      try { sessionStorage.setItem(ALLOW_PORTRAIT_KEY, "1"); } catch (e) { /* 무시 */ }
+      document.body.classList.add("allow-portrait");
+    });
   }
 
   function soundButton() {
