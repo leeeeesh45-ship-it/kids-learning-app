@@ -18,6 +18,12 @@
     font-size: max(28px, 2.6cqw); font-weight: 900;
   }
   .unit img { height: max(56px, 6.4cqw); }
+  /* 카드 라벨: 단어 중간 줄바꿈 금지 + 모든 카드 좌우 여백 확보 */
+  .big-card .label {
+    font-size: max(30px, 3.15cqw); font-weight: 800;
+    word-break: keep-all; overflow-wrap: normal;
+    line-height: 1.16; padding: 0 1cqw; text-align: center;
+  }
   .u1 { background: linear-gradient(180deg, #ffe3e3, #ffc9c9); }
   .u2 { background: linear-gradient(180deg, #fff3d6, #ffe3a3); }
   .u3 { background: linear-gradient(180deg, #e2f5d8, #bfe8ae); }
@@ -56,12 +62,12 @@
       <a class="big-card unit u4" href="addsub5.html">
         <span class="num">4</span>
         <span class="icon" aria-hidden="true">＋ −</span>
-        <span class="label">5 이하 더하기 · 빼기</span>
+        <span class="label">5 이하<br>더하기·빼기</span>
       </a>
       <a class="big-card unit u5" href="addsub10.html">
         <span class="num">5</span>
         <span class="icon" aria-hidden="true">🔟</span>
-        <span class="label">10 이하 더하기 · 빼기</span>
+        <span class="label">10 이하<br>더하기·빼기</span>
       </a>
       <a class="big-card unit u6" href="make10.html">
         <span class="num">6</span>

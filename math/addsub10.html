@@ -28,17 +28,18 @@
     border: .55cqw solid #fffdf4;
     box-shadow: 0 .7cqw 1.8cqw rgba(122,84,40,.16), inset 0 0 0 .6cqw rgba(255,255,255,.55);
     display: flex; align-items: center; justify-content: center;
-    padding: 2.6cqw 1.6cqw 1.4cqw;
+    gap: 1cqw; padding: 1cqw 1.4cqw 1.2cqw;
   }
   .plate.red  { background: #ffe3e3; }
   .plate.blue { background: #dcefff; }
   .plate.wide { flex: 0 1 86cqw; background: #ffe9d6; }
+  /* 개수 배지: 딸기 영역과 겹치지 않게 접시 왼쪽 칸에 따로 놓는다 (딸기 1~10개 모두) */
   .plate .badge {
-    position: absolute; left: 1.2cqw; top: 1cqw;
-    min-width: max(56px, 4.6cqw); min-height: max(56px, 4.6cqw); padding: .2cqw 1.2cqw;
+    position: static; flex: 0 0 auto; align-self: flex-start;
+    min-width: max(48px, 3.8cqw); min-height: max(48px, 3.8cqw); padding: .1cqw 1cqw;
     display: flex; align-items: center; justify-content: center;
     background: #fffdf4; border: .35cqw solid #f0dcb4; border-radius: 999px;
-    font-size: max(30px, 2.9cqw); font-weight: 900; color: #5d3d1e;
+    font-size: max(26px, 2.5cqw); font-weight: 900; color: #5d3d1e;
     box-shadow: 0 .45cqw 1.1cqw rgba(122,84,40,.18); z-index: 3;
   }
   .plate.red .badge { color: #c0392b; }
@@ -46,7 +47,7 @@
   .op-sign { align-self: center; font-size: max(64px, 6.4cqw); font-weight: 900;
     color: #e08a3c; text-shadow: 0 .3cqw 0 #fffdf4; line-height: 1; }
   .berries { display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-    gap: 1cqw 1.4cqw; max-width: 100%; }
+    gap: 1cqw 1.4cqw; flex: 1; min-width: 0; min-height: 0; align-content: center; }
   .berry-wrap { position: relative; width: 4.7cqw; min-width: 64px; cursor: pointer;
     touch-action: manipulation; }
   .berry-wrap img { width: 100%; display: block; pointer-events: none;
