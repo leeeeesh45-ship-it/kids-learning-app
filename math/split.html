@@ -54,7 +54,7 @@
   .arrow { position: absolute; font-size: max(36px, 3.6cqw); font-weight: 900;
     color: #c9812e; text-shadow: 0 1px 0 #fffdf6, 0 0 .4cqw #fffdf6; pointer-events: none; z-index: 1; }
   .berry {
-    position: absolute; width: 3.6cqw; z-index: 2; cursor: grab;
+    position: absolute; width: 3.0cqw; z-index: 2; cursor: grab;
     touch-action: none; user-select: none; -webkit-user-drag: none;
     object-fit: contain;
     filter: drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .3cqw .3cqw rgba(55,40,30,.22));
@@ -238,7 +238,7 @@
       var img = document.createElement("img");
       img.className = "berry";
       img.src = paperItem.src;
-      img.alt = "";
+      img.alt = paperItem.name;
       img.draggable = false;
       field.appendChild(img);
       var item = { el: img, zone: zone, slot: -1 };
