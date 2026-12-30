@@ -10,3 +10,11 @@
 - `PLAN.md` / `QA.md` — 진행 현황과 검수 기록
 
 교사용 메뉴: 화면 오른쪽 아래 ⚙️를 2초 길게 누르기
+
+## 🔒 디자인 고정 규칙 (DESIGN LOCK)
+
+확정된 **종이 콜라주 테마**는 사용자(이세흠)의 승인 없이 변경하지 않는다.
+
+- **수정 금지**: `index.html`, `assets/todaktodak-intro.png`, `assets/todaktodak-bg.png`, `assets/paper-*.png`(5종 스티커: 딸기·꽃·나비·구름·해님), `shared/style.css`의 배경·`Jua` 글꼴·흰색 두꺼운 테두리·그림자·색상 토큰.
+- **새 단원(국어 등)을 추가할 때**: 반드시 기존 `shared/style.css`·`shared/app.js`·`assets/todaktodak-bg.png`·`shared/strawberry.js`(5종 무작위 대상물)를 그대로 재사용하고, 평면 CSS 배경/도형으로 덮어쓰지 않는다.
+- **디자인 변경이 필요하면** 반드시 사용자(이세흠)에게 먼저 승인받는다. 자세한 내용은 `PLAN.md`의 DESIGN LOCK 섹션 참고.

@@ -6,16 +6,17 @@
 <title>10이 되는 더하기 — 토닥토닥 한글·숫자 놀이터</title>
 <link rel="stylesheet" href="../shared/style.css">
 <style>
-  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
-    background: rgba(255,248,230,.94); border: .3cqw solid #fffdf4; border-radius: 999px;
-    padding: .5cqw 1.8cqw; box-shadow: 0 .5cqw 1.4cqw rgba(122,84,40,.16); }
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900; white-space: nowrap;
+    background: #fffdf6; border: max(3px, .3cqw) solid #ffffff; border-radius: 999px;
+    padding: .5cqw 1.8cqw;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16); }
 
   .play { flex: 1; display: flex; flex-direction: column; gap: 1.4cqw;
     margin-top: 1.4cqw; min-height: 0; }
   .board {
     position: relative; flex: 1; min-height: 0;
-    background: #fff8e6; border: .6cqw solid #fffdf4; border-radius: 3cqw;
-    box-shadow: 0 1cqw 2.6cqw rgba(122,84,40,.20), inset 0 0 0 .5cqw #fdf0d5;
+    background: #fffdf6; border: max(4px, .5cqw) solid #ffffff; border-radius: 3cqw;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16), inset 0 0 0 .5cqw #fdf0d5;
     padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; gap: 1.1cqw;
   }
   .board .stamp { right: 2cqw; top: 1.2cqw; }
@@ -25,40 +26,40 @@
     justify-content: center; gap: 1.6cqw; }
   .plate {
     position: relative; flex: 1; border-radius: 3cqw;
-    border: .55cqw solid #fffdf4;
-    box-shadow: 0 .7cqw 1.8cqw rgba(122,84,40,.16), inset 0 0 0 .6cqw rgba(255,255,255,.55);
+    border: max(4px, .45cqw) solid #ffffff;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16), inset 0 0 0 .5cqw rgba(255,255,255,.6);
     display: flex; align-items: center; justify-content: center;
     gap: 1cqw; padding: 1cqw 1.4cqw 1.2cqw;
   }
-  .plate.red  { background: #ffe3e3; }
+  .plate.red  { background: #ffe4de; }
   .plate.blue { background: #dcefff; }
-  .plate.empty-plate { background: #eef6ff; border: .55cqw dashed #8fc1ee; }
+  .plate.empty-plate { background: #f0f7ff; border: max(4px, .45cqw) dashed #8fc1ee; }
   /* 개수 배지: 딸기 영역과 겹치지 않게 접시 왼쪽 칸에 따로 놓는다 (a=1~9 모두) */
   .plate .badge {
     position: static; flex: 0 0 auto; align-self: flex-start;
     min-width: max(48px, 3.8cqw); min-height: max(48px, 3.8cqw); padding: .1cqw 1cqw;
     display: flex; align-items: center; justify-content: center;
-    background: #fffdf4; border: .35cqw solid #f0dcb4; border-radius: 999px;
+    background: #fffdf6; border: max(3px, .3cqw) solid #ffffff; border-radius: 999px;
     font-size: max(26px, 2.5cqw); font-weight: 900; color: #5d3d1e;
-    box-shadow: 0 .45cqw 1.1cqw rgba(122,84,40,.18); z-index: 3;
+    box-shadow: 0 .3cqw 0 rgba(90,70,50,.14), 0 .5cqw 1.1cqw rgba(40,65,75,.16); z-index: 3;
   }
   .plate.red .badge { color: #c0392b; }
   .plate.blue .badge, .plate.empty-plate .badge { color: #2e6db4; }
-  .big-q { font-size: max(84px, 8.4cqw); font-weight: 900; color: #8fc1ee;
-    text-shadow: 0 .3cqw 0 #fffdf4; line-height: 1;
+  .big-q { font-size: max(84px, 8.4cqw); font-weight: 900; color: #4f8fd0;
+    text-shadow: 0 1px 0 #fffdf6, 0 0 .4cqw #fffdf6; line-height: 1;
     margin-left: auto; margin-right: auto; }
   .op-sign { align-self: center; font-size: max(64px, 6.4cqw); font-weight: 900;
-    color: #e08a3c; text-shadow: 0 .3cqw 0 #fffdf4; line-height: 1; }
+    color: #d4761f; text-shadow: 0 1px 0 #fffdf6, 0 0 .4cqw #fffdf6; line-height: 1; }
   .berries { display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
     gap: .8cqw 1.2cqw; flex: 1; min-width: 0; min-height: 0; align-content: center; }
   .berry-wrap { position: relative; width: 4.6cqw; min-width: 68px; cursor: pointer;
     touch-action: manipulation; }
-  .berry-wrap img { width: 100%; display: block; pointer-events: none;
-    filter: drop-shadow(0 .35cqw .35cqw rgba(122,84,40,.28)); }
+  .berry-wrap img { width: 100%; display: block; pointer-events: none; object-fit: contain;
+    filter: drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .35cqw .35cqw rgba(55,40,30,.22)); }
   .berry-wrap .count-badge {
     position: absolute; left: -.9cqw; top: -.9cqw; z-index: 2;
     width: max(46px, 3.6cqw); height: max(46px, 3.6cqw); border-radius: 50%;
-    background: #43a047; color: #fff; border: .35cqw solid #fffdf4;
+    background: #2e9a64; color: #fff; border: max(3px, .3cqw) solid #ffffff;
     display: none; align-items: center; justify-content: center;
     font-size: max(27px, 2.5cqw); font-weight: 900;
     box-shadow: 0 .4cqw 1cqw rgba(70,130,70,.35);
@@ -72,18 +73,18 @@
     grid-template-columns: repeat(5, 11.5cqw); grid-template-rows: repeat(2, 9.2cqw);
     gap: .9cqw; }
   .tf-cell { position: relative; border-radius: 2cqw; cursor: pointer;
-    border: .5cqw solid #fffdf4; background: #ffe3e3;
-    box-shadow: 0 .6cqw 1.4cqw rgba(122,84,40,.16), inset 0 0 0 .5cqw rgba(255,255,255,.55);
+    border: max(4px, .45cqw) solid #ffffff; background: #ffe4de;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16), inset 0 0 0 .4cqw rgba(255,255,255,.6);
     display: flex; align-items: center; justify-content: center;
     touch-action: manipulation; }
-  .tf-cell.empty { background: #eef6ff; border: .5cqw dashed #8fc1ee; }
+  .tf-cell.empty { background: #f0f7ff; border: max(4px, .45cqw) dashed #8fc1ee; }
   .tf-cell.filled-blue { background: #dcefff; }
-  .tf-cell img { height: 78%; display: block; pointer-events: none;
-    filter: drop-shadow(0 .3cqw .3cqw rgba(122,84,40,.28)); }
+  .tf-cell img { height: 78%; width: auto; object-fit: contain; display: block; pointer-events: none;
+    filter: drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .3cqw .3cqw rgba(55,40,30,.22)); }
   .tf-cell .count-badge {
     position: absolute; left: -.7cqw; top: -.7cqw; z-index: 2;
     width: max(46px, 3.6cqw); height: max(46px, 3.6cqw); border-radius: 50%;
-    background: #43a047; color: #fff; border: .35cqw solid #fffdf4;
+    background: #2e9a64; color: #fff; border: max(3px, .3cqw) solid #ffffff;
     display: none; align-items: center; justify-content: center;
     font-size: max(27px, 2.5cqw); font-weight: 900;
     box-shadow: 0 .4cqw 1cqw rgba(70,130,70,.35);
@@ -96,38 +97,38 @@
     min-height: max(96px, 9cqw); }
   .eq-num { min-width: max(84px, 8.4cqw); min-height: max(84px, 8.4cqw);
     display: flex; align-items: center; justify-content: center;
-    background: #fffdf4; border: .45cqw solid #f0dcb4; border-radius: 2.2cqw;
+    background: #fffdf6; border: max(3px, .35cqw) solid #ffffff; border-radius: 2.2cqw;
     font-size: max(58px, 6cqw); font-weight: 900; color: #5d3d1e;
-    box-shadow: 0 .6cqw 1.4cqw rgba(122,84,40,.16); padding: 0 1cqw; }
+    box-shadow: 0 .4cqw 0 rgba(90,70,50,.14), 0 .7cqw 1.5cqw rgba(40,65,75,.16); padding: 0 1cqw; }
   .eq-num.red { color: #c0392b; }
-  .eq-op { font-size: max(56px, 5.6cqw); font-weight: 900; color: #e08a3c;
-    text-shadow: 0 .25cqw 0 #fffdf4; line-height: 1; }
-  .eq-answer { background: #eef6ff; border: .5cqw dashed #8fc1ee; color: #2e6db4; }
-  .eq-answer.solved { background: #c8e6c9; border: .5cqw solid #43a047; color: #2e7d32; }
+  .eq-op { font-size: max(56px, 5.6cqw); font-weight: 900; color: #d4761f;
+    text-shadow: 0 1px 0 #fffdf6, 0 0 .4cqw #fffdf6; line-height: 1; }
+  .eq-answer { background: #f0f7ff; border: max(3px, .4cqw) dashed #8fc1ee; color: #2e6db4; }
+  .eq-answer.solved { background: #c8e9cf; border: max(3px, .4cqw) solid #3f9e62; color: #1f6e3a; }
 
   .action-row { min-height: max(84px, 8.2cqw); display: flex; align-items: center;
     justify-content: center; gap: 1.6cqw; }
   .next-btn {
     display: none; min-width: 36cqw; min-height: max(80px, 7.2cqw);
-    border-radius: 999px; cursor: pointer; border: .5cqw solid #fffdf4;
-    background: #66bb6a; color: #fff; font-family: inherit;
+    border-radius: 999px; cursor: pointer; border: max(4px, .4cqw) solid #ffffff;
+    background: linear-gradient(180deg, #57b974, #358f56); color: #fff; font-family: inherit;
     font-size: max(34px, 3.2cqw); font-weight: 900;
-    box-shadow: 0 .8cqw 1.8cqw rgba(70,130,70,.32);
+    box-shadow: 0 .45cqw 0 rgba(45,110,60,.28), 0 .8cqw 1.8cqw rgba(40,65,75,.18);
   }
   .next-btn.show { display: block; }
   .choices { display: flex; gap: 1.6cqw; justify-content: center; }
   .choices.hide { display: none; }
   .choice {
     flex: 0 0 22cqw; min-height: max(84px, 8.2cqw); border-radius: 2.4cqw; cursor: pointer;
-    border: .5cqw solid #fffdf4; font-family: inherit;
+    border: max(4px, .4cqw) solid #ffffff; font-family: inherit;
     font-size: max(50px, 5.2cqw); font-weight: 900; color: #5d3d1e;
-    box-shadow: 0 .7cqw 1.6cqw rgba(122,84,40,.20);
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16);
   }
   .choice:active { transform: translateY(.25cqw); }
   .choice:nth-child(1) { background: #ffd9e3; }
   .choice:nth-child(2) { background: #fff3d6; }
   .choice:nth-child(3) { background: #d8f0d0; }
-  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+  .choice.correct { outline: .6cqw solid #2e9a64; background: #c8e6c9; }
 </style>
 </head>
 <body>
@@ -171,6 +172,7 @@
   var stampEl = document.getElementById("stamp");
 
   var a = 0, answer = 0;     /* a + answer = 10, 둘 다 1~9 */
+  var item = window.PAPER_ITEMS[0];   /* 문제마다 5종 스티커 중 한 종류(딸기·꽃·나비·구름·해님) */
   var phase = "ask";         /* ask -> done */
   var retries = 0;
   var stars = 0;
@@ -214,8 +216,8 @@
   }
   function berryImg() {
     var img = document.createElement("img");
-    img.src = window.STRAWBERRY_SRC;
-    img.alt = "";
+    img.src = item.src;
+    img.alt = item.name;
     img.draggable = false;
     return img;
   }
@@ -366,6 +368,7 @@
 
   function newProblem() {
     makeProblem();
+    item = window.pickPaperItem();
     phase = "ask";
     retries = 0;
     stampEl.classList.remove("show");
@@ -376,7 +379,7 @@
     showChoices();
     msgEl.textContent = tenFrameOn()
       ? "10칸 중 " + a + "칸이 채워졌어요. 빈칸은 몇 칸이에요?"
-      : "딸기 " + a + "개예요. 몇 개 더 있어야 10개가 될까요? 🍓";
+      : item.name + " " + a + "개예요. 몇 개 더 있어야 10개가 될까요?";
   }
 
   nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });

@@ -4,6 +4,18 @@
 - 결정 기록: `DECISIONS.md`
 - 검수/오류 목록: `QA.md`
 
+## 🔒 디자인 고정 규칙 (DESIGN LOCK)
+
+> 확정된 **종이 콜라주 테마**(자잘한 구김지 배경 · `Jua` 둥근 글꼴 · 흰색 두꺼운 오린 종이 테두리 · 부드러운 층 그림자 · 5종 종이 스티커)는 사용자(이세흠)의 승인 없이 바꾸지 않는다. (2026-12-30 확정)
+
+- **수정 금지 파일·요소**
+  - `index.html` (인트로 화면) 및 `assets/todaktodak-intro.png`
+  - `assets/todaktodak-bg.png` (하위 페이지 구김지 배경 이미지)
+  - `assets/paper-*.png` (5종 스티커: `paper-strawberry`·`paper-flower`·`paper-butterfly`·`paper-cloud`·`paper-sun`)
+  - `shared/style.css`의 배경 · `Jua` 글꼴 · 흰색 두꺼운 테두리(최소 3~4px `#ffffff`) · 그림자 · 색상 토큰(크림 종이 `#fffdf6` 등)
+- **새 단원(국어 등)을 추가할 때**: 기존 `shared/style.css` · `shared/app.js` · `assets/todaktodak-bg.png` · `shared/strawberry.js`(5종 무작위 대상물: 딸기·꽃·나비·구름·해님)를 그대로 재사용한다. 평면 CSS 배경/도형(`linear-gradient` 하늘·잔디, `.scenery` 등)으로 덮어쓰지 않는다.
+- **디자인 변경이 필요하면** 반드시 사용자(이세흠)에게 먼저 승인받는다.
+
 ## 다음 할 일 (1줄)
 점선 따라쓰기 도구 또는 국어 세부 설계 (수학 6단원 전부 완료, 2026-12-30)
 

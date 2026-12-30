@@ -6,21 +6,23 @@
 <title>수 세기 — 토닥토닥 한글·숫자 놀이터</title>
 <link rel="stylesheet" href="../shared/style.css">
 <style>
-  .mode-toggle { display: flex; gap: .8cqw; background: rgba(255,248,230,.9);
-    border: .35cqw solid #e8dcc0; border-radius: 999px; padding: .4cqw; }
+  .mode-toggle { display: flex; gap: .8cqw; background: #fffdf6;
+    border: max(3px, .35cqw) solid #ffffff; border-radius: 999px; padding: .4cqw;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16); }
   .mode-toggle button {
     min-height: max(64px, 4.2cqw); padding: .4cqw 2cqw; border: none; border-radius: 999px;
-    background: transparent; font-family: inherit; cursor: pointer;
+    background: transparent; font-family: inherit; cursor: pointer; white-space: nowrap;
     font-size: max(24px, 2.1cqw); font-weight: 800; color: #4a3728;
   }
-  .mode-toggle button.on { background: #ffd54f; box-shadow: 0 .25cqw 0 rgba(0,0,0,.12); }
-  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
-    background: rgba(255,248,230,.92); border-radius: 999px; padding: .5cqw 1.8cqw; }
+  .mode-toggle button.on { background: #ffd54f; box-shadow: 0 .25cqw 0 rgba(90,70,50,.18), inset 0 0 0 .2cqw #fff8dd; }
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900; white-space: nowrap;
+    background: #fffdf6; border: max(3px, .3cqw) solid #ffffff; border-radius: 999px; padding: .5cqw 1.8cqw;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16); }
   .play { flex: 1; display: flex; gap: 2.2cqw; margin-top: 1.8cqw; min-height: 0; }
   .board {
     position: relative; flex: 1.9;
-    background: #fffdf4; border: .6cqw solid #fff; border-radius: 2.6cqw;
-    box-shadow: 0 .6cqw 0 rgba(0,0,0,.12), inset 0 0 0 .5cqw #fdf0d5;
+    background: #fffdf6; border: max(4px, .5cqw) solid #ffffff; border-radius: 2.6cqw;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16), inset 0 0 0 .5cqw #fdf0d5;
     overflow: hidden;
   }
   .slots { position: absolute; inset: 0; display: grid; padding: 1.6cqw; }
@@ -28,18 +30,19 @@
   .board.pencil-mode .slots { padding-bottom: 8.6cqw; }
   .slot { display: flex; align-items: center; justify-content: center; position: relative; }
   .berry {
-    width: 7.6cqw; height: auto; max-height: 92%;
-    cursor: pointer; filter: drop-shadow(0 .35cqw .25cqw rgba(0,0,0,.18));
+    width: 7.6cqw; height: auto; max-height: 92%; object-fit: contain;
+    cursor: pointer;
+    filter: drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .35cqw .35cqw rgba(55,40,30,.22));
     touch-action: manipulation;
   }
   .berry.counted { outline: .45cqw solid #43a047; outline-offset: .3cqw; border-radius: 50%; }
   .count-badge {
     position: absolute; top: 4%; right: 12%; z-index: 3;
     width: max(44px, 3.6cqw); height: max(44px, 3.6cqw); border-radius: 50%;
-    background: #43a047; color: #fff; display: none;
+    background: #2e9a64; border: max(2px, .2cqw) solid #ffffff; color: #fff; display: none;
     align-items: center; justify-content: center;
     font-size: max(26px, 2.4cqw); font-weight: 900;
-    box-shadow: 0 .25cqw 0 rgba(0,0,0,.15); pointer-events: none;
+    box-shadow: 0 .25cqw 0 rgba(20,80,50,.22); pointer-events: none;
   }
   .count-badge.show { display: flex; }
   #pencil-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
@@ -47,39 +50,42 @@
   .pencil-bar {
     position: absolute; left: 50%; bottom: 1.2cqw; transform: translateX(-50%); z-index: 6;
     display: none; align-items: center; gap: .9cqw;
-    background: rgba(255,248,230,.97); border: .35cqw solid #e8dcc0; border-radius: 999px;
-    padding: .5cqw 1.2cqw; box-shadow: 0 .35cqw 0 rgba(0,0,0,.12);
+    background: #fffdf6; border: max(3px, .35cqw) solid #ffffff; border-radius: 999px;
+    padding: .5cqw 1.2cqw;
+    box-shadow: 0 .35cqw 0 rgba(90,70,50,.14), 0 .6cqw 1.4cqw rgba(40,65,75,.16);
   }
   .pencil-bar.show { display: flex; }
   .color-dot {
     width: max(56px, 4.2cqw); height: max(56px, 4.2cqw); border-radius: 50%;
-    border: .45cqw solid #fff; cursor: pointer; box-shadow: 0 .25cqw 0 rgba(0,0,0,.18);
+    border: max(3px, .35cqw) solid #ffffff; cursor: pointer;
+    box-shadow: 0 0 1px rgba(60,50,40,.4), 0 .25cqw 0 rgba(90,70,50,.18);
   }
   .color-dot.on { outline: .4cqw solid #4a3728; }
   .pencil-bar .pill-btn { min-height: max(56px, 4.2cqw); font-size: max(22px, 1.7cqw); padding: .4cqw 1.2cqw; white-space: nowrap; }
   .side { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.8cqw; min-width: 0; }
   .question {
-    background: rgba(255,248,230,.97); border-radius: 2.2cqw; text-align: center;
+    background: #fffdf6; border: max(3px, .35cqw) solid #ffffff; border-radius: 2.2cqw; text-align: center;
     font-size: max(30px, 2.9cqw); font-weight: 900; padding: 1.6cqw 1cqw;
-    box-shadow: 0 .35cqw 0 rgba(0,0,0,.10);
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16);
   }
   .choices { display: flex; gap: 1.4cqw; }
   .choice {
     flex: 1; min-height: max(96px, 9.5cqw); border-radius: 2.2cqw; cursor: pointer;
-    border: .5cqw solid #fffdf4; font-family: inherit;
+    border: max(4px, .4cqw) solid #ffffff; font-family: inherit;
     font-size: max(52px, 5.6cqw); font-weight: 900; color: #4a3728;
-    box-shadow: 0 .5cqw 0 rgba(0,0,0,.14);
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16);
   }
-  .choice:active { transform: translateY(.25cqw); box-shadow: none; }
+  .choice:active { transform: translateY(.25cqw); box-shadow: 0 .15cqw 0 rgba(90,70,50,.14); }
   .choice:nth-child(1) { background: #ffd9e3; }
   .choice:nth-child(2) { background: #fff3d6; }
   .choice:nth-child(3) { background: #d8f0d0; }
-  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+  .choice.correct { outline: .6cqw solid #2e9a64; background: #c8e6c9; }
   .choice:disabled { cursor: default; opacity: .85; }
   .next-btn {
     display: none; min-height: max(80px, 7cqw); border-radius: 999px; cursor: pointer;
-    border: .5cqw solid #fffdf4; background: #66bb6a; color: #fff; font-family: inherit;
-    font-size: max(34px, 3.2cqw); font-weight: 900; box-shadow: 0 .5cqw 0 rgba(0,0,0,.16);
+    border: max(4px, .4cqw) solid #ffffff; background: linear-gradient(180deg, #57b974, #358f56); color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900;
+    box-shadow: 0 .45cqw 0 rgba(45,110,60,.28), 0 .8cqw 1.8cqw rgba(40,65,75,.18);
   }
   .next-btn.show { display: block; }
 </style>
@@ -89,7 +95,7 @@
   <main class="content">
     <div class="topbar">
       <a class="home-btn" href="index.html">◀ 수학 메뉴</a>
-      <span class="title-pill">🍓 수 세기</span>
+      <span class="title-pill"><img class="title-icon" src="../assets/paper-strawberry.png" alt="" aria-hidden="true">수 세기</span>
       <span class="spacer"></span>
       <div class="mode-toggle" role="group" aria-label="세기 방법">
         <button type="button" id="mode-touch" class="on">👆 터치</button>
@@ -115,7 +121,7 @@
       </section>
 
       <aside class="side">
-        <div class="question">딸기가<br>몇 개일까요?</div>
+        <div class="question" id="question">딸기가<br>몇 개일까요?</div>
         <div class="msg" id="msg">하나씩 눌러 세어봐요</div>
         <div class="choices" id="choices" aria-label="숫자 고르기"></div>
         <button type="button" class="next-btn" id="next">다음 문제 ▶</button>
@@ -136,6 +142,8 @@
   var nextBtn = document.getElementById("next");
   var starsEl = document.getElementById("stars");
   var boardEl = document.getElementById("board");
+  var questionEl = document.getElementById("question");
+  var item = window.PAPER_ITEMS[0];   /* 문제마다 5종 스티커 중 한 종류(딸기·꽃·나비·구름·해님) */
 
   var pencil = TD.createPencil(document.getElementById("pencil-canvas"));
   var mode = "touch";
@@ -143,7 +151,7 @@
   var retries = 0, solved = false, stars = 0;
   var countedOrder = []; /* 터치로 센 딸기 요소 순서 */
 
-  var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏", "정답이에요! 🍓"];
+  var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏", "정답이에요! ✨"];
 
   function slotLayout(n) {
     /* 대상 수별 슬롯 묶음: 1~5개→6~9슬롯, 6~10개→12~15슬롯 */
@@ -159,6 +167,7 @@
   }
 
   function newProblem() {
+    item = window.pickPaperItem();
     var lo = TD.settings.countMin, hi = TD.settings.countMax;
     if (lo > hi) { var t = lo; lo = hi; hi = t; }
     var n = TD.randInt(lo, hi);
@@ -173,6 +182,8 @@
     stampEl.classList.remove("show");
     nextBtn.classList.remove("show");
     msgEl.textContent = mode === "touch" ? "하나씩 눌러 세어봐요" : "동그라미를 그리며 세어봐요";
+    questionEl.innerHTML = item.name + item.ga + "<br>몇 개일까요?";
+    boardEl.setAttribute("aria-label", item.name + " 그림판");
 
     var layout = slotLayout(n);
     slotsEl.style.gridTemplateColumns = "repeat(" + layout.cols + ", 1fr)";
@@ -187,8 +198,8 @@
       if (picked[i]) {
         var img = document.createElement("img");
         img.className = "berry";
-        img.src = window.STRAWBERRY_SRC;
-        img.alt = "딸기";
+        img.src = item.src;
+        img.alt = item.name;
         img.draggable = false;
         var badge = document.createElement("span");
         badge.className = "count-badge";
@@ -237,7 +248,7 @@
       choicesEl.querySelectorAll(".choice").forEach(function (b) { b.disabled = true; });
       stampEl.classList.remove("show"); void stampEl.offsetWidth;
       stampEl.classList.add("show");
-      msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " 딸기 " + answer + "개!";
+      msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " " + item.name + " " + answer + "개!";
       TD.playSound("correct");
       TD.addRecord({
         activity: "수 세기",

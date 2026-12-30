@@ -6,17 +6,19 @@
 <title>수의 순서 — 토닥토닥 한글·숫자 놀이터</title>
 <link rel="stylesheet" href="../shared/style.css">
 <style>
-  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
-    background: rgba(255,248,230,.92); border-radius: 999px; padding: .5cqw 1.8cqw; }
-  .dir-pill { font-size: max(24px, 2.1cqw); font-weight: 900;
-    background: #fff3d6; border: .35cqw solid #e8dcc0; border-radius: 999px;
-    padding: .5cqw 1.8cqw; box-shadow: 0 .3cqw 0 rgba(0,0,0,.10); }
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900; white-space: nowrap;
+    background: #fffdf6; border: max(3px, .3cqw) solid #ffffff; border-radius: 999px; padding: .5cqw 1.8cqw;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16); }
+  .dir-pill { font-size: max(24px, 2.1cqw); font-weight: 900; white-space: nowrap;
+    background: #fffdf6; border: max(3px, .35cqw) solid #ffffff; border-radius: 999px;
+    padding: .5cqw 1.8cqw;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16); }
   .play { flex: 1; display: flex; flex-direction: column; justify-content: center;
     gap: 2.2cqw; margin-top: 1.6cqw; min-height: 0; }
   .board {
     position: relative;
-    background: #fffdf4; border: .6cqw solid #fff; border-radius: 2.6cqw;
-    box-shadow: 0 .6cqw 0 rgba(0,0,0,.12), inset 0 0 0 .5cqw #fdf0d5;
+    background: #fffdf6; border: max(4px, .5cqw) solid #ffffff; border-radius: 2.6cqw;
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16), inset 0 0 0 .5cqw #fdf0d5;
     padding: 2.6cqw 2.2cqw;
   }
   .board .stamp { right: 1.6cqw; top: -3.4cqw; }
@@ -25,9 +27,9 @@
     flex: 1 1 0; max-width: 13cqw; min-width: 0;
     min-height: max(96px, 11.5cqw);
     display: flex; align-items: center; justify-content: center;
-    border-radius: 1.8cqw; border: .45cqw solid #fffdf4;
+    border-radius: 1.8cqw; border: max(4px, .4cqw) solid #ffffff;
     font-size: max(44px, 4.8cqw); font-weight: 900; color: #4a3728;
-    box-shadow: 0 .45cqw 0 rgba(0,0,0,.13);
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16);
   }
   .num-card:nth-child(5n+1) { background: #ffd9e3; }
   .num-card:nth-child(5n+2) { background: #fff3d6; }
@@ -35,42 +37,44 @@
   .num-card:nth-child(5n+4) { background: #d8f0f5; }
   .num-card:nth-child(5n+5) { background: #e6defa; }
   .num-card.blank {
-    background: #fff8e6; border: .5cqw dashed #d8b26a; color: #b08a3e;
-    box-shadow: inset 0 0 0 .4cqw #fffdf4;
+    background: #fff6d9; border: max(4px, .4cqw) dashed #e0a458; color: #a36a1c;
+    box-shadow: inset 0 0 0 .35cqw #fffdf6, 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16);
   }
   .num-card.current {
-    background: #ffd54f; border: .55cqw solid #fffdf4; color: #7a5a00;
-    outline: .5cqw solid #f2a93b; outline-offset: .25cqw;
+    background: #ffd54f; border: max(4px, .45cqw) solid #ffffff; color: #7a5a00;
+    outline: .45cqw solid #f2a93b; outline-offset: .2cqw;
   }
-  .num-card.filled { background: #c8e6c9; border-color: #fffdf4; color: #2e7d32; }
+  .num-card.filled { background: #c8e9cf; border-color: #ffffff; color: #1f6e3a; }
   .progress { text-align: center; font-size: max(28px, 2.6cqw); letter-spacing: .8cqw;
-    color: #f2a93b; line-height: 1; min-height: max(36px, 3cqw); }
+    color: #c9761a; line-height: 1; min-height: max(36px, 3cqw);
+    text-shadow: 0 1px 0 #fffdf6, 0 0 .6cqw #fffdf6, 0 0 .2cqw #fffdf6; }
   .question-row { display: flex; align-items: center; gap: 2cqw; }
   .question {
     flex: 0 0 30cqw;
-    background: rgba(255,248,230,.97); border-radius: 2.2cqw; text-align: center;
+    background: #fffdf6; border: max(3px, .35cqw) solid #ffffff; border-radius: 2.2cqw; text-align: center;
     font-size: max(30px, 2.9cqw); font-weight: 900; padding: 1.4cqw 1cqw;
-    box-shadow: 0 .35cqw 0 rgba(0,0,0,.10);
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16);
   }
   .question-row .msg { flex: 1; }
   .choices { display: flex; gap: 1.6cqw; justify-content: center; }
   .choice {
     flex: 0 0 24cqw; min-height: max(96px, 9.5cqw); border-radius: 2.2cqw; cursor: pointer;
-    border: .5cqw solid #fffdf4; font-family: inherit;
+    border: max(4px, .4cqw) solid #ffffff; font-family: inherit;
     font-size: max(52px, 5.6cqw); font-weight: 900; color: #4a3728;
-    box-shadow: 0 .5cqw 0 rgba(0,0,0,.14);
+    box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16);
   }
-  .choice:active { transform: translateY(.25cqw); box-shadow: none; }
+  .choice:active { transform: translateY(.25cqw); box-shadow: 0 .15cqw 0 rgba(90,70,50,.14); }
   .choice:nth-child(1) { background: #ffd9e3; }
   .choice:nth-child(2) { background: #fff3d6; }
   .choice:nth-child(3) { background: #d8f0d0; }
-  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+  .choice.correct { outline: .6cqw solid #2e9a64; background: #c8e6c9; }
   .choice:disabled { cursor: default; opacity: .85; }
   .next-btn {
     display: none; align-self: center; min-width: 36cqw;
     min-height: max(80px, 7cqw); border-radius: 999px; cursor: pointer;
-    border: .5cqw solid #fffdf4; background: #66bb6a; color: #fff; font-family: inherit;
-    font-size: max(34px, 3.2cqw); font-weight: 900; box-shadow: 0 .5cqw 0 rgba(0,0,0,.16);
+    border: max(4px, .4cqw) solid #ffffff; background: linear-gradient(180deg, #57b974, #358f56); color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900;
+    box-shadow: 0 .45cqw 0 rgba(45,110,60,.28), 0 .8cqw 1.8cqw rgba(40,65,75,.18);
   }
   .next-btn.show { display: block; }
 </style>

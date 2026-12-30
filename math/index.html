@@ -14,22 +14,28 @@
   .unit .num {
     position: absolute; top: 1cqw; left: 1.4cqw;
     width: max(52px, 4.2cqw); height: max(52px, 4.2cqw); border-radius: 50%;
-    background: #fff8e6; display: flex; align-items: center; justify-content: center;
+    background: #fffdf6; border: max(3px, .25cqw) solid #ffffff;
+    box-shadow: 0 .3cqw 0 rgba(90,70,50,.14), 0 .5cqw 1cqw rgba(40,65,75,.16);
+    display: flex; align-items: center; justify-content: center;
     font-size: max(28px, 2.6cqw); font-weight: 900;
   }
-  .unit img { height: max(56px, 6.4cqw); }
+  .unit img {
+    height: max(56px, 6.4cqw); width: auto; object-fit: contain;
+    filter: drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .3cqw .35cqw rgba(55,40,30,.22));
+  }
   /* 카드 라벨: 단어 중간 줄바꿈 금지 + 모든 카드 좌우 여백 확보 */
   .big-card .label {
     font-size: max(30px, 3.15cqw); font-weight: 800;
     word-break: keep-all; overflow-wrap: normal;
     line-height: 1.16; padding: 0 1cqw; text-align: center;
   }
-  .u1 { background: linear-gradient(180deg, #ffe3e3, #ffc9c9); }
-  .u2 { background: linear-gradient(180deg, #fff3d6, #ffe3a3); }
-  .u3 { background: linear-gradient(180deg, #e2f5d8, #bfe8ae); }
-  .u4 { background: linear-gradient(180deg, #d8f0f5, #a8dcea); }
-  .u5 { background: linear-gradient(180deg, #e6defa, #c9bdf2); }
-  .u6 { background: linear-gradient(180deg, #ffe0ef, #ffb8d9); }
+  /* 종이 콜라주 파스텔: 크림 종이 위에 단원 색을 살짝 얹은 그라데이션 */
+  .u1 { background: linear-gradient(180deg, #fffdf6 0%, #ffe9e6 34%, #ffc7bd 100%); }
+  .u2 { background: linear-gradient(180deg, #fffdf6 0%, #fff7de 34%, #ffe3a3 100%); }
+  .u3 { background: linear-gradient(180deg, #fffdf6 0%, #ecf8e0 34%, #c2e9ae 100%); }
+  .u4 { background: linear-gradient(180deg, #fffdf6 0%, #e6f7fc 34%, #b3e3ef 100%); }
+  .u5 { background: linear-gradient(180deg, #fffdf6 0%, #f2ecfe 34%, #d3c6f5 100%); }
+  .u6 { background: linear-gradient(180deg, #fffdf6 0%, #ffeaf5 34%, #ffc1de 100%); }
   #msg { margin-top: 1.6cqw; }
 </style>
 </head>
