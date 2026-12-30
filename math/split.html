@@ -244,6 +244,8 @@
       img.src = paperItem.src;
       img.alt = paperItem.name;
       img.draggable = false;
+      /* 스티커 이미지가 늦게 로드돼도 실제 높이로 슬롯을 다시 맞춤 */
+      img.addEventListener("load", function () { layoutAll(); });
       field.appendChild(img);
       var item = { el: img, zone: zone, slot: -1 };
       items.push(item);
