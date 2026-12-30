@@ -147,6 +147,8 @@ body {
   box-shadow: 0 2px 0 rgba(90,70,50,.14), 0 5px 10px rgba(40,65,75,.14); }
 @media (orientation: portrait) { .rotate-overlay { display: flex; } }
 body.allow-portrait .rotate-overlay { display: none !important; }
+/* 세로로 그냥 보기: 1000×625 기준으로 그린 .stage를 JS가 화면 폭에 맞게 축소 */
+body.portrait-fit .stage { flex: none; }
 
 /* --- 교사용 숨김 메뉴 --- */
 .teacher-corner {

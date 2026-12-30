@@ -220,7 +220,34 @@
     o.querySelector(".r-dismiss").addEventListener("click", function () {
       try { sessionStorage.setItem(ALLOW_PORTRAIT_KEY, "1"); } catch (e) { /* 무시 */ }
       document.body.classList.add("allow-portrait");
+      fitPortraitStage();
     });
+  }
+
+  /* ---------- 세로로 그냥 보기: 16:10 화면을 태블릿 기준 크기(1000×625)로 그린 뒤
+     화면 폭에 맞게 축소한다. 세로+allow-portrait일 때만 적용되어 가로 화면에는 영향 0. */
+  var PORTRAIT_BASE_W = 1000;
+  var PORTRAIT_BASE_H = 625;
+  function fitPortraitStage() {
+    var stage = document.querySelector(".stage");
+    if (!stage) return;
+    var portrait = window.matchMedia("(orientation: portrait)").matches;
+    var allowed = document.body.classList.contains("allow-portrait");
+    if (!portrait || !allowed) {
+      document.body.classList.remove("portrait-fit");
+      stage.style.width = "";
+      stage.style.height = "";
+      stage.style.flex = "";
+      stage.style.transform = "";
+      return;
+    }
+    var scale = Math.min(window.innerWidth / PORTRAIT_BASE_W, window.innerHeight / PORTRAIT_BASE_H);
+    document.body.classList.add("portrait-fit");
+    stage.style.width = PORTRAIT_BASE_W + "px";
+    stage.style.height = PORTRAIT_BASE_H + "px";
+    stage.style.flex = "none";
+    stage.style.transform = "scale(" + scale + ")";
+    stage.style.transformOrigin = "center center";
   }
 
   function soundButton() {
@@ -407,6 +434,9 @@
       injectTeacherMenu(stage, opts.onSettingsChanged);
     }
     injectRotateOverlay();
+    fitPortraitStage();
+    window.addEventListener("resize", fitPortraitStage);
+    window.addEventListener("orientationchange", fitPortraitStage);
     var slot = document.querySelector("[data-sound-slot]");
     if (slot) slot.appendChild(soundButton());
   }
