@@ -60,6 +60,10 @@
     filter: drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .3cqw .3cqw rgba(55,40,30,.22));
     transition: left .32s ease, top .32s ease, transform .15s ease;
   }
+  /* 스티커 비율에 맞춰 크기만 다르게 (찌그러짐 없이 슬롯 안에 들어오도록) */
+  .berry.flower { width: 2.7cqw; }
+  .berry.butterfly, .berry.cloud { width: 5.2cqw; }
+  .berry.sun { width: 3.3cqw; }
   .berry.dragging { cursor: grabbing; transition: transform .15s ease; z-index: 6; }
   .berry.locked { cursor: default; }
 
@@ -236,7 +240,7 @@
     }
     startZones.forEach(function (zone) {
       var img = document.createElement("img");
-      img.className = "berry";
+      img.className = "berry " + paperItem.key;
       img.src = paperItem.src;
       img.alt = paperItem.name;
       img.draggable = false;
