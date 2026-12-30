@@ -73,6 +73,9 @@
 
   /* ---------- 사운드 (WebAudio, 파일 없음) ---------- */
   var audioCtx = null;
+  var lastTapAt = 0;
+  var tapSuppressed = false;
+  var tapSuppressTimer = null;
   function tone(freq, startAt, dur) {
     var osc = audioCtx.createOscillator();
     var gain = audioCtx.createGain();
@@ -85,16 +88,48 @@
     osc.start(startAt);
     osc.stop(startAt + dur + 0.05);
   }
+  /* 짧고 가벼운 클릭 pop음 (75ms) — 손가락이 닿는 순간 바로 들린다 */
+  function popTone(startAt) {
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(760, startAt);
+    osc.frequency.exponentialRampToValueAtTime(520, startAt + 0.055);
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.exponentialRampToValueAtTime(0.16, startAt + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.075);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(startAt);
+    osc.stop(startAt + 0.09);
+  }
   function playSound(kind) {
     if (!settings.soundOn) return;
+    if (kind !== "correct" && kind !== "wrong") {
+      /* tap: 포인터다운에서 이미 눌림 소리를 낸 누름이면, 같은 누름의
+         클릭 핸들러(TD.playSound("tap"))가 다시 울리지 않게 건너뛴다. */
+      if (tapSuppressed) return;
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (now - lastTapAt < 110) return; /* 겹쳐 울림 방지 */
+      lastTapAt = now;
+      kind = "tap";
+    }
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
       var t = audioCtx.currentTime;
       if (kind === "correct") { tone(659, t, 0.22); tone(784, t + 0.14, 0.22); tone(1047, t + 0.28, 0.34); }
       else if (kind === "wrong") { tone(330, t, 0.25); }
-      else { tone(880, t, 0.12); } /* tap */
+      else { popTone(t); } /* tap */
     } catch (e) { /* 사운드 실패 무시 */ }
+  }
+  /* 눌림 pop 소리를 내고, 뒤따라오는 클릭 핸들러의 tap 소리는 한 번만 울리도록 잠근다 */
+  function playPressTap() {
+    if (!settings.soundOn) return;
+    tapSuppressed = false;
+    playSound("tap");
+    tapSuppressed = true;
+    if (tapSuppressTimer) clearTimeout(tapSuppressTimer);
+    tapSuppressTimer = setTimeout(function () { tapSuppressed = false; tapSuppressTimer = null; }, 800);
   }
 
   /* ---------- 인접 숫자 3개 생성기 ----------
@@ -425,6 +460,148 @@
     return { open: open };
   }
 
+  /* ---------- 공통 터치(눌림) 피드백 + 페이지 이동 로딩 표시 ----------
+     - pointerdown 즉시 .is-pressed: 모바일 웹뷰/터치스크린에서 :active가 씹혀도 항상 보인다.
+     - a[href] 내부 이동 클릭 시 즉시 '열고 있어요...' 종이 카드 + 통통 튀는 점 오버레이.
+     - pageshow(bfcache 뒤로 가기) 시 오버레이를 자동으로 숨긴다. */
+  var PRESS_SELECTOR = "button, a[href], [role='button'], .big-card, .choice, .next-btn, .home-btn, " +
+    ".pill-btn, .sound-btn, .mode-btn, .done-btn, .color-dot, .t-btn, .r-dismiss, .hotspot, " +
+    ".menu-card, .tool-btn, .back-btn, a.card, .berry-wrap, .tf-cell, .berry";
+  var SOUND_SELECTOR = "button, a[href], .big-card, .choice, .next-btn, .home-btn, .pill-btn, " +
+    ".sound-btn, .mode-btn, .done-btn, .color-dot, .t-btn, .r-dismiss, .hotspot, .menu-card, " +
+    ".tool-btn, .back-btn, a.card";
+  var pressedEl = null;
+  var pressedAt = 0;
+  var releaseTimer = null;
+  var feedbackReady = false;
+  var loadingEl = null;
+  var loadingTimer = null;
+
+  function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+
+  function isPressable(el) {
+    if (!el || el.disabled) return false;
+    if (el.getAttribute && el.getAttribute("aria-disabled") === "true") return false;
+    if (el.classList && el.classList.contains("gone")) return false;
+    return true;
+  }
+  function pressStart(el, withSound) {
+    if (!isPressable(el)) return;
+    if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; }
+    if (pressedEl && pressedEl !== el) pressedEl.classList.remove("is-pressed");
+    pressedEl = el;
+    pressedAt = nowMs();
+    el.classList.add("is-pressed");
+    if (withSound && el.matches(SOUND_SELECTOR) && !el.classList.contains("teacher-corner")) {
+      playPressTap();
+    }
+  }
+  function scheduleRelease() {
+    if (!pressedEl) return;
+    var el = pressedEl;
+    var wait = Math.max(0, 120 - (nowMs() - pressedAt)); /* 짧은 탭도 120ms는 보이게 */
+    if (releaseTimer) clearTimeout(releaseTimer);
+    releaseTimer = setTimeout(function () {
+      if (pressedEl === el) pressedEl = null;
+      el.classList.remove("is-pressed");
+      releaseTimer = null;
+    }, wait);
+  }
+  function onPointerDown(e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest("input, select, textarea, option")) return;
+    var el = t.closest(PRESS_SELECTOR);
+    if (!el) return;
+    pressStart(el, true);
+  }
+  function onPointerEnd(e) {
+    if (!pressedEl) return;
+    if (e && e.pointerType === "mouse" && e.button !== 0) return;
+    scheduleRelease();
+  }
+  function onPointerMove(e) {
+    if (!pressedEl || releaseTimer) return;
+    var t = e.target;
+    if (t && t.contains && pressedEl.contains(t)) return;
+    /* 마우스로 버튼 밖으로 끌고 나가면 눌림 해제 */
+    if (e.pointerType === "mouse") scheduleRelease();
+  }
+
+  function injectLoadingOverlay() {
+    if (loadingEl) return;
+    loadingEl = document.createElement("div");
+    loadingEl.className = "td-loading";
+    loadingEl.id = "td-loading";
+    loadingEl.setAttribute("role", "status");
+    loadingEl.setAttribute("aria-live", "polite");
+    loadingEl.setAttribute("aria-hidden", "true");
+    loadingEl.innerHTML = '<div class="td-loading-card">' +
+      '<span class="td-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="td-loading-text">열고 있어요...</span></div>';
+    document.body.appendChild(loadingEl);
+  }
+  function showLoading() {
+    injectLoadingOverlay();
+    loadingEl.classList.add("show");
+    loadingEl.setAttribute("aria-hidden", "false");
+    if (loadingTimer) clearTimeout(loadingTimer);
+    loadingTimer = setTimeout(hideLoading, 15000); /* 이동이 오래 걸려도 갇히지 않게 */
+  }
+  function hideLoading() {
+    if (loadingTimer) { clearTimeout(loadingTimer); loadingTimer = null; }
+    if (loadingEl) {
+      loadingEl.classList.remove("show");
+      loadingEl.setAttribute("aria-hidden", "true");
+    }
+    if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; }
+    if (pressedEl) { pressedEl.classList.remove("is-pressed"); pressedEl = null; }
+  }
+
+  function shouldShowLoading(a, e) {
+    if (e.defaultPrevented || e.button !== 0) return false;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+    if (a.hasAttribute("download") || a.hasAttribute("data-no-loading")) return false;
+    if (a.target && a.target !== "_self") return false;
+    var url;
+    try { url = new URL(a.href, location.href); } catch (err) { return false; }
+    if (url.protocol !== location.protocol || url.host !== location.host) return false;
+    if (url.pathname === location.pathname && url.search === location.search && url.hash) return false;
+    return true;
+  }
+
+  function onClick(e) {
+    /* 클릭 버블 단계(요소 핸들러 다음): 이번 누름의 tap 잠금을 풀어 다음 누름을 준비 */
+    tapSuppressed = false;
+    if (tapSuppressTimer) { clearTimeout(tapSuppressTimer); tapSuppressTimer = null; }
+
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var el = t.closest(PRESS_SELECTOR);
+    /* 키보드(Enter/Space, detail 0)로 눌렀을 때도 짧게 눌림 표시 + 소리 */
+    if (el && isPressable(el) && e.detail === 0) {
+      pressStart(el, false);
+      if (el.matches(SOUND_SELECTOR) && !el.classList.contains("teacher-corner")) playPressTap();
+      scheduleRelease();
+    }
+    var a = t.closest("a[href]");
+    if (a && shouldShowLoading(a, e)) showLoading();
+  }
+
+  function initTouchFeedback() {
+    if (feedbackReady) return;
+    feedbackReady = true;
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointerup", onPointerEnd, true);
+    document.addEventListener("pointercancel", onPointerEnd, true);
+    document.addEventListener("pointermove", onPointerMove, true);
+    document.addEventListener("click", onClick, false);
+    window.addEventListener("pageshow", hideLoading); /* bfcache 뒤로 가기: 로딩 화면 해제 */
+    window.addEventListener("popstate", hideLoading);
+    window.addEventListener("blur", function () { if (pressedEl) scheduleRelease(); });
+  }
+
   /* ---------- 초기화 ---------- */
   function init(opts) {
     opts = opts || {};
@@ -439,6 +616,8 @@
     window.addEventListener("orientationchange", fitPortraitStage);
     var slot = document.querySelector("[data-sound-slot]");
     if (slot) slot.appendChild(soundButton());
+    injectLoadingOverlay();
+    initTouchFeedback();
   }
 
   window.TD = {
@@ -449,6 +628,13 @@
     getRecords: getRecords,
     exportCSV: exportCSV,
     playSound: playSound,
+    playTap: function () { playSound("tap"); },
+    sound: {
+      playTap: function () { playSound("tap"); },
+      play: playSound
+    },
+    showLoading: showLoading,
+    hideLoading: hideLoading,
     adjacentChoices: adjacentChoices,
     shuffle: shuffle,
     randInt: randInt,
