@@ -253,19 +253,28 @@
     updateBadges();
   }
 
+  /* 세로 보기(portrait-fit)에서 .stage에 transform: scale이 걸려도
+     좌표 계산이 scale에 영향받지 않도록 스케일 계수를 구한다. */
+  function fieldScale() {
+    var fr = field.getBoundingClientRect();
+    return (field.offsetWidth && fr.width) ? (fr.width / field.offsetWidth) : 1;
+  }
+
   /* ---------- 슬롯 배치: 격자 스냅, 겹침 없음 ---------- */
   function slotPos(zone, slot) {
-    var zr = zoneEls[zone].getBoundingClientRect();
-    var fr = field.getBoundingClientRect();
+    var zEl = zoneEls[zone];
+    /* offset*는 transform: scale과 무관한 로컬 CSS 좌표(field 기준) */
+    var zx = zEl.offsetLeft, zy = zEl.offsetTop;
+    var zw = zEl.offsetWidth, zh = zEl.offsetHeight;
     var cols = 5;
     var col = slot % cols, row = Math.floor(slot / cols);
-    var berryW = fr.width * 0.04; /* field 너비 대비 대략값, 아래에서 실제 크기로 보정 */
+    var berryW = field.offsetWidth * 0.04; /* field 너비 대비 대략값, 아래에서 실제 크기로 보정 */
     var bw = items.length && items[0].el.offsetWidth ? items[0].el.offsetWidth : berryW;
     var bh = items.length && items[0].el.offsetHeight ? items[0].el.offsetHeight : bw * 1.35;
-    var padX = zr.width * 0.10, padY = zr.height * 0.06;
-    var usableW = zr.width - padX * 2, usableH = zr.height - padY * 2;
-    var x = (zr.left - fr.left) + padX + usableW * (col + 0.5) / cols - bw / 2;
-    var y = (zr.top - fr.top) + padY + usableH * (row + 0.5) / 2 - bh / 2;
+    var padX = zw * 0.10, padY = zh * 0.06;
+    var usableW = zw - padX * 2, usableH = zh - padY * 2;
+    var x = zx + padX + usableW * (col + 0.5) / cols - bw / 2;
+    var y = zy + padY + usableH * (row + 0.5) / 2 - bh / 2;
     return { x: x, y: y };
   }
   function place(item) {
@@ -310,8 +319,10 @@
     item.el.addEventListener("pointerdown", function (e) {
       if (phase !== "drag") return;
       e.preventDefault();
+      var s = fieldScale();
       var r = item.el.getBoundingClientRect();
-      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top,
+      /* 뷰포트 픽셀 차이를 scale로 나눠 로컬 CSS 좌표로 변환 */
+      drag = { dx: (e.clientX - r.left) / s, dy: (e.clientY - r.top) / s,
                fromZone: item.zone, fromSlot: item.slot };
       item.el.setPointerCapture(e.pointerId);
       item.el.classList.add("dragging");
@@ -320,23 +331,25 @@
     item.el.addEventListener("pointermove", function (e) {
       if (!drag) return;
       var fr = field.getBoundingClientRect();
-      var x = e.clientX - fr.left - drag.dx;
-      var y = e.clientY - fr.top - drag.dy;
-      x = Math.max(0, Math.min(fr.width - item.el.offsetWidth, x));
-      y = Math.max(0, Math.min(fr.height - item.el.offsetHeight, y));
+      var s = fieldScale();
+      var x = (e.clientX - fr.left) / s - drag.dx;
+      var y = (e.clientY - fr.top) / s - drag.dy;
+      x = Math.max(0, Math.min(field.offsetWidth - item.el.offsetWidth, x));
+      y = Math.max(0, Math.min(field.offsetHeight - item.el.offsetHeight, y));
       item.el.style.left = x + "px";
       item.el.style.top = y + "px";
     });
     function finish(e) {
       if (!drag) return;
-      var fr = field.getBoundingClientRect();
+      /* 아이템·접시 모두 offset*(로컬 CSS 좌표)로 비교해 scale과 무관하게 판정 */
       var cx = item.el.offsetLeft + item.el.offsetWidth / 2;
       var cy = item.el.offsetTop + item.el.offsetHeight / 2;
       var target = null;
       dropZones().forEach(function (name) {
-        var zr = zoneEls[name].getBoundingClientRect();
-        var zx = zr.left - fr.left, zy = zr.top - fr.top;
-        if (cx >= zx && cx <= zx + zr.width && cy >= zy && cy <= zy + zr.height) target = name;
+        var zEl = zoneEls[name];
+        var zx = zEl.offsetLeft, zy = zEl.offsetTop;
+        var zw = zEl.offsetWidth, zh = zEl.offsetHeight;
+        if (cx >= zx && cx <= zx + zw && cy >= zy && cy <= zy + zh) target = name;
       });
       item.el.classList.remove("dragging");
       item.el.style.transform = "";
