@@ -42,3 +42,13 @@
 - [x] **스티커·요소 시인성** — 5종 모두 `object-fit: contain` + 미세 윤곽·그림자 `drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .35cqw .35cqw rgba(55,40,30,.22))`. 메뉴 카드·문제판·선택지·접시·숫자 배지·다음 버튼·색연필 도구 바 버튼에 흰색 두꺼운 테두리(≥3~4px)+층 그림자. 구름처럼 연한 스티커도 윤곽 그림자·흰 테두리로 크림 보드에서 분리 확인.
 - [x] **다양한 대상물** — 라이브 스크린샷에서 딸기·꽃·나비·구름·해님 5종 모두 확인.
 
+
+## 버튼 터치 액션 · 로딩 표시 검증 (2026-12-30, 라이브 1920×945 · 코드 `852be41`, 드래그 스티커 제외 보정 포함)
+
+- [x] **공통 눌림 액션** — `shared/style.css` `.is-pressed`/`:active`: 종이 버튼 `transform: translateY(.35cqw) scale(.96)` + 그림자 납작 + `brightness(0.97)` + `transition .08s`. 실제 포인터다운(다음 문제 버튼) 순간 측정: `matrix(0.96, 0, 0, 0.96, 0, 5.292)`·`brightness(0.97)`·그림자 `0 1.81px 0 …` 확인. 수학 메뉴 단원 카드·국어 '준비 중' 카드·다음 문제 버튼 모두 동일. (`math-menu-card-pressed-2026-12-30-115343.png`, `count-next-pressed-2026-12-30-115418.png`)
+- [x] **인트로 hotspot** — `수학` hotspot 눌림: `background rgba(255,255,255,0.28)`·`border-radius 45.36px(3cqw)`·`transform scale(.96)`·흰 inset 테두리 5.29px. (`intro-hotspot-pressed-2026-12-30-115528.png`)
+- [x] **터치 즉시 반응(포인터 위임)** — `pointerdown` 캡처에서 `.is-pressed` 부여, `pointerup/cancel` 후 짧은 탭도 최소 120ms 유지. 실제 클릭 로그에서 pointerdown 직후 `is-pressed` 클래스·필터·그림자 확인.
+- [x] **클릭 효과음** — WebAudio triangle 760→520Hz 75ms pop, `settings.soundOn` 켜짐일 때만. 포인터다운에서 재생하고 같은 누름의 `TD.playSound("tap")`은 `tapSuppressed`/110ms 중복 방지로 한 번만 울림. `TD.sound.playTap()` 공개.
+- [x] **페이지 이동 로딩 표시** — 내부 `a[href]` 클릭 즉시 크림 종이 카드(`#fffdf6`, 흰 4px 테두리) + 3색 통통 튀는 점 + `열고 있어요...` 오버레이(z 92, opacity 1) 표시 확인 — 인트로 수학 hotspot, 수학 메뉴 1 수 세기 카드. 실제 이동(`수학 → count.html`, `count → 수학 메뉴`, `처음으로`) 정상. 뒤로 가기 후 오버레이 `td-loading`·`aria-hidden=true`·opacity 0으로 해제 확인. (`intro-loading-overlay-2026-12-30-115246.png`)
+- [x] **회귀 없음(1920×945)** — 수학 메뉴 카드 6장 452×311, 4·5번 라벨 2줄(253×110), 6번 1줄(337×55), 격자 하단 806<945. make10 배지-스티커 겹침 0(a=5), addsub10 겹침 0(6−6), count 색연필 모드 슬롯 최하단 778 vs 도구 바 상단 801(23px 여유)·되돌리기/지우기 64px 한 줄, 문서 스크롤 1920×945 고정.
+- 끌어다 놓는 3단원 `.berry`는 누름 축소에서 제외(드래그 중 `scale(1.15)`와 겹치지 않게).

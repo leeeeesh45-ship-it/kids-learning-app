@@ -227,12 +227,11 @@ body .stage .intro-hotspots .hotspot:is(:active, .is-pressed) {
   transform: scale(.96);
   filter: brightness(1.02);
 }
-/* 톡 눌러 세는 스티커·텐프레임 칸도 누르는 동안 살짝 움츠러든다 */
+/* 톡 눌러 세는 스티커·텐프레임 칸도 누르는 동안 살짝 움츠러든다 (끌어다 놓는 .berry는 제외: 드래그 중 transform과 겹치지 않게) */
 body .stage :is(.berry-wrap:not(.gone), .tf-cell):is(:active, .is-pressed) {
   transform: scale(.94);
   filter: brightness(0.97);
 }
-body .stage .berry:is(:active, .is-pressed) { transform: scale(.94); }
 /* .stage 바깥(교사용 메뉴·세로 회전 안내) 버튼 */
 body :is(.t-btn, .r-dismiss):not(:disabled) {
   transition: transform .08s ease, box-shadow .08s ease, filter .08s ease;

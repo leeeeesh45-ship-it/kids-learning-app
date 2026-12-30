@@ -466,7 +466,7 @@
      - pageshow(bfcache 뒤로 가기) 시 오버레이를 자동으로 숨긴다. */
   var PRESS_SELECTOR = "button, a[href], [role='button'], .big-card, .choice, .next-btn, .home-btn, " +
     ".pill-btn, .sound-btn, .mode-btn, .done-btn, .color-dot, .t-btn, .r-dismiss, .hotspot, " +
-    ".menu-card, .tool-btn, .back-btn, a.card, .berry-wrap, .tf-cell, .berry";
+    ".menu-card, .tool-btn, .back-btn, a.card, .berry-wrap, .tf-cell";
   var SOUND_SELECTOR = "button, a[href], .big-card, .choice, .next-btn, .home-btn, .pill-btn, " +
     ".sound-btn, .mode-btn, .done-btn, .color-dot, .t-btn, .r-dismiss, .hotspot, .menu-card, " +
     ".tool-btn, .back-btn, a.card";
