@@ -52,3 +52,10 @@
 - [x] **페이지 이동 로딩 표시** — 내부 `a[href]` 클릭 즉시 크림 종이 카드(`#fffdf6`, 흰 4px 테두리) + 3색 통통 튀는 점 + `열고 있어요...` 오버레이(z 92, opacity 1) 표시 확인 — 인트로 수학 hotspot, 수학 메뉴 1 수 세기 카드. 실제 이동(`수학 → count.html`, `count → 수학 메뉴`, `처음으로`) 정상. 뒤로 가기 후 오버레이 `td-loading`·`aria-hidden=true`·opacity 0으로 해제 확인. (`intro-loading-overlay-2026-12-30-115246.png`)
 - [x] **회귀 없음(1920×945)** — 수학 메뉴 카드 6장 452×311, 4·5번 라벨 2줄(253×110), 6번 1줄(337×55), 격자 하단 806<945. make10 배지-스티커 겹침 0(a=5), addsub10 겹침 0(6−6), count 색연필 모드 슬롯 최하단 778 vs 도구 바 상단 801(23px 여유)·되돌리기/지우기 64px 한 줄, 문서 스크롤 1920×945 고정.
 - 끌어다 놓는 3단원 `.berry`는 누름 축소에서 제외(드래그 중 `scale(1.15)`와 겹치지 않게).
+
+## 3단원 좌표 버그 수정 · 4·5단원 교육 기능 추가 (2026-12-30, 라이브 1920×945·390×844 세로 하네스)
+
+- [x] **3단원 `split.html` 세로 보기 스티커 좌표 이탈 수정** — `transform: scale` 아래에서 붙여넣던 뷰포트 px 차이를 로컬 CSS 좌표로 변환: `slotPos`는 `offsetLeft/Top/Width/Height` 기준, 드래그는 `fieldScale()`(rect.width/offsetWidth)로 나눠 이동·드롭 판정, `fitPortraitStage` 크기·배율 변경 시 `resize` 통지, 이미지 로드 후 `layoutAll` 재배치. 검증(390×844 `scale(0.39)`): 스티커 10개 모두 위 접시(src) 타원 안(타원 정규화 d² ≤ 0.61, field 내 좌표 양수), 1920×945가로에서도 10개 d² ≤ 0.68·드래그로 좌/우 접시 이동·배지 1/1 갱신. (`split-portrait-fixed.png`, `split-landscape-fixed.png`)
+- [x] **4·5단원 `스티커 ON/OFF` 토글** — 상단 알약 버튼 + 교사용 메뉴 `스티커 보기`(기본 ON, `TD.settings.showStickers` 저장). OFF 시 `.picture` 숨김·숫자 식 확대(`4 − 3 = ?`), 1920×945에서 식 박스 112px↑·문구 `4 − 3 = ? 계산해봐요`. (`addsub10-stickers-off.png`)
+- [x] **5단원 보기 5개** — `TD.fiveChoices(answer)`로 0~10 중 중복 없는 5개(정답 포함, 오름차순). 1920×945: 보기 5개 233×124, 겹침 0, 행 342~1578(stage 204~1716), 390×844 세로에서도 5개 한 줄·겹침 0·넘침 없음. 4단원은 기존 3개 유지. (`addsub10-five-choices.png`)
+- [x] **빼기 스티커 자국 연출** — 처음 a개 모두 선명 → 800ms 후 오른쪽 끝부터 150ms 간격으로 b개가 `.ghost`(img opacity .22·grayscale(1)+점선 빨간 자리 링). `↻ 다시 보기`로 재생, 문제 전환 시 타이머 정리. 라이브 8−2: 자국 2개(인덱스 6·7), 5−3: 자국 3개, ring `dashed 5px rgb(199,178,153)`. (`addsub10-sub-ghost.png`, `addsub5-sub-ghost-2.png`)
