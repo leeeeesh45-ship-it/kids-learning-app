@@ -45,9 +45,12 @@
     outline: .45cqw solid #f2a93b; outline-offset: .2cqw;
   }
   .num-card.filled { background: #c8e9cf; border-color: #ffffff; color: #1f6e3a; }
-  .progress { text-align: center; font-size: max(28px, 2.6cqw); letter-spacing: .8cqw;
+  .progress { align-self: center; text-align: center; font-size: max(28px, 2.6cqw); letter-spacing: .8cqw;
     color: #c9761a; line-height: 1; min-height: max(36px, 3cqw);
-    text-shadow: 0 1px 0 #fffdf6, 0 0 .6cqw #fffdf6, 0 0 .2cqw #fffdf6; }
+    display: flex; align-items: center; justify-content: center;
+    background: #fffdf6; border: max(3px, .3cqw) solid #ffffff; border-radius: 999px;
+    padding: .25cqw 1.2cqw .25cqw 2cqw;
+    box-shadow: 0 .35cqw 0 rgba(90,70,50,.14), 0 .6cqw 1.4cqw rgba(40,65,75,.16); }
   .question-row { display: flex; align-items: center; gap: 2cqw; }
   .question {
     flex: 0 0 30cqw;

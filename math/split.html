@@ -142,7 +142,7 @@
   "use strict";
   var field = document.getElementById("field");
   var boardEl = document.getElementById("board");
-  var item = window.PAPER_ITEMS[0];   /* 문제마다 5종 스티커 중 한 종류(딸기·꽃·나비·구름·해님) */
+  var paperItem = window.PAPER_ITEMS[0];   /* 문제마다 5종 스티커 중 한 종류(딸기·꽃·나비·구름·해님) */
   var msgEl = document.getElementById("msg");
   var stampEl = document.getElementById("stamp");
   var doneBtn = document.getElementById("done");
@@ -237,7 +237,7 @@
     startZones.forEach(function (zone) {
       var img = document.createElement("img");
       img.className = "berry";
-      img.src = item.src;
+      img.src = paperItem.src;
       img.alt = "";
       img.draggable = false;
       field.appendChild(img);
@@ -358,11 +358,11 @@
     if (mode === "split") {
       var left = countIn("left"), right = countIn("right"), src = countIn("src");
       if (src > 0) {
-        msgEl.textContent = item.name + " " + total + "개를 두 접시에 나눠 담아봐요";
+        msgEl.textContent = paperItem.name + " " + total + "개를 두 접시에 나눠 담아봐요";
         doneBtn.disabled = true;
       } else if (left === 0 || right === 0) {
         /* 0 미허용: 한쪽이 비면 완료 불가 */
-        msgEl.textContent = item.obj + " 양쪽 접시에 모두 담아봐요";
+        msgEl.textContent = paperItem.obj + " 양쪽 접시에 모두 담아봐요";
         doneBtn.disabled = true;
       } else {
         msgEl.textContent = "잘 나눴어요! '다 했어요'를 눌러봐요";
@@ -371,7 +371,7 @@
     } else {
       var center = countIn("center");
       if (center < total) {
-        msgEl.textContent = "두 바구니 " + item.obj + " 가운데로 모아봐요";
+        msgEl.textContent = "두 바구니 " + paperItem.obj + " 가운데로 모아봐요";
         doneBtn.disabled = true;
       } else {
         msgEl.textContent = "다 모았어요! '다 했어요'를 눌러봐요";
@@ -480,7 +480,7 @@
   });
 
   function newProblem() {
-    item = window.pickPaperItem();
+    paperItem = window.pickPaperItem();
     makeProblem();
     phase = "drag";
     retries = 0; askRetries = 0; firstTryCorrect = 0; askTotal = 0; askAt = 0;
@@ -494,9 +494,9 @@
     buildField();
     renderTenFrame();
     msgEl.textContent = mode === "split"
-      ? item.name + " " + total + "개를 두 접시에 나눠 담아봐요"
-      : "두 바구니 " + item.obj + " 가운데로 모아봐요";
-    boardEl.setAttribute("aria-label", item.name + " 모으기 가르기");
+      ? paperItem.name + " " + total + "개를 두 접시에 나눠 담아봐요"
+      : "두 바구니 " + paperItem.obj + " 가운데로 모아봐요";
+    boardEl.setAttribute("aria-label", paperItem.name + " 모으기 가르기");
     /* 딸기 이미지 로드 후 실제 크기로 슬롯 다시 맞춤 */
     requestAnimationFrame(function () { layoutAll(); });
   }
