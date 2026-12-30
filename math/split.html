@@ -288,7 +288,7 @@
   function zoneMetrics(zone) {
     var zEl = zoneEls[zone];
     var zw = zEl.offsetWidth, zh = zEl.offsetHeight;
-    var padX = zw * 0.12, padY = zh * 0.10; /* 타원형 접시 안쪽에 5×2 칸이 들어가도록 */
+    var padX = zw * 0.14, padY = zh * 0.12; /* 타원형 접시 안쪽에 5×2 칸과 스티커가 모두 들어가도록 */
     var usableW = zw - padX * 2, usableH = zh - padY * 2;
     return { x: zEl.offsetLeft, y: zEl.offsetTop, w: zw, h: zh, padX: padX, padY: padY,
              cellW: usableW / SLOT_COLS, cellH: usableH / SLOT_ROWS };
