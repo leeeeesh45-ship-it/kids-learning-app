@@ -16,7 +16,8 @@
     addSub5Mode: "mixed",
     addSub10Mode: "mixed",
     soundOn: true,
-    tenFrame: false
+    tenFrame: false,
+    showStickers: true
   };
 
   function loadJSON(key, fallback) {
@@ -144,6 +145,18 @@
     lastChoicePos = pos;
     var start = answer - pos;
     return [start, start + 1, start + 2];
+  }
+
+  /* 0~10 범위에서 중복 없는 5개 숫자 보기(정답 포함, 오름차순). 5단원용 */
+  function fiveChoices(answer) {
+    var pool = [];
+    for (var n = 0; n <= 10; n++) if (n !== answer) pool.push(n);
+    /* 0~10에서 정답을 제외한 4개를 무작위로 뽑아 정답과 함께 오름차순 정렬 */
+    pool = shuffle(pool);
+    pool = pool.slice(0, 4);
+    pool.push(answer);
+    pool.sort(function (x, y) { return x - y; });
+    return pool;
   }
 
   function shuffle(arr) {
@@ -338,7 +351,9 @@
       '<div class="teacher-row"><label>소리</label>' +
       '<button type="button" class="t-btn" id="t-sound"></button>' +
       '<label style="min-width:auto">텐프레임</label>' +
-      '<button type="button" class="t-btn" id="t-ten"></button></div>' +
+      '<button type="button" class="t-btn" id="t-ten"></button>' +
+      '<label style="min-width:auto">스티커 보기</label>' +
+      '<button type="button" class="t-btn" id="t-stickers"></button></div>' +
       '<div class="teacher-row"><button type="button" class="t-btn primary" id="t-save">저장하고 닫기</button></div>' +
       "<h3>학습 기록</h3>" +
       '<div class="record-list" id="t-records"></div>' +
@@ -364,6 +379,7 @@
     var nameInput = modal.querySelector("#t-name");
     var soundBtn = modal.querySelector("#t-sound");
     var tenBtn = modal.querySelector("#t-ten");
+    var stickersBtn = modal.querySelector("#t-stickers");
     var orderDirBtn = modal.querySelector("#t-order-dir");
     var addSub5ModeBtn = modal.querySelector("#t-addsub5-mode");
     var addSub10ModeBtn = modal.querySelector("#t-addsub10-mode");
@@ -371,6 +387,7 @@
     function renderToggles() {
       soundBtn.textContent = settings.soundOn ? "켜짐 🔊" : "꺼짐 🔇";
       tenBtn.textContent = settings.tenFrame ? "켜짐" : "꺼짐";
+      stickersBtn.textContent = settings.showStickers !== false ? "켜짐" : "꺼짐";
       orderDirBtn.textContent = settings.orderDirection === "backward" ? "역순 10→1" : "정순 1→10";
       addSub5ModeBtn.textContent = settings.addSub5Mode === "add" ? "더하기만 ＋"
         : settings.addSub5Mode === "sub" ? "빼기만 −" : "혼합 ＋ −";
@@ -407,6 +424,10 @@
 
     soundBtn.addEventListener("click", function () { settings.soundOn = !settings.soundOn; renderToggles(); });
     tenBtn.addEventListener("click", function () { settings.tenFrame = !settings.tenFrame; renderToggles(); });
+    stickersBtn.addEventListener("click", function () {
+      settings.showStickers = settings.showStickers === false ? true : false;
+      renderToggles();
+    });
     orderDirBtn.addEventListener("click", function () {
       settings.orderDirection = settings.orderDirection === "backward" ? "forward" : "backward";
       renderToggles();
@@ -643,6 +664,7 @@
     showLoading: showLoading,
     hideLoading: hideLoading,
     adjacentChoices: adjacentChoices,
+    fiveChoices: fiveChoices,
     shuffle: shuffle,
     randInt: randInt,
     createPencil: createPencil

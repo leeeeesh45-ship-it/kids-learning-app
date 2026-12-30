@@ -10,6 +10,9 @@
     background: #fffdf6; border: max(3px, .3cqw) solid #ffffff; border-radius: 999px;
     padding: .5cqw 1.8cqw;
     box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16); }
+  .sticker-toggle { min-height: max(56px, 4.2cqw); padding: .4cqw 1.5cqw;
+    font-size: max(22px, 1.9cqw); font-weight: 900; white-space: nowrap; }
+  .sticker-toggle[aria-pressed="false"] { background: #e9dcc2; color: #7a6448; }
 
   .play { flex: 1; display: flex; flex-direction: column; gap: 1.4cqw;
     margin-top: 1.4cqw; min-height: 0; }
@@ -64,15 +67,29 @@
   .berry-wrap.counted .count-badge { display: flex; }
   .berry-wrap.counted img { outline: .45cqw solid #81c784; outline-offset: .2cqw;
     border-radius: 2cqw; }
-  /* 빼는 딸기: 흐리게 + × 표시 */
-  .berry-wrap.gone { cursor: default; }
-  .berry-wrap.gone img { opacity: .32; filter: grayscale(.5); }
-  .berry-wrap.gone::after {
-    content: "×"; position: absolute; inset: 0; z-index: 2;
-    display: flex; align-items: center; justify-content: center;
-    font-size: max(72px, 7cqw); font-weight: 900; color: #d32f2f;
-    text-shadow: 0 .25cqw 0 #fffdf4; line-height: 1;
+  /* 빼는 스티커: 사라진 자리에 흐릿한 실루엣 + 점선 빈 자리 링 */
+  .berry-wrap img { transition: opacity .45s ease, filter .45s ease; }
+  .berry-wrap.ghost { cursor: default; }
+  .berry-wrap.ghost img { opacity: .22; filter: grayscale(1); position: relative; z-index: 1; }
+  .berry-wrap.ghost::before {
+    content: ""; position: absolute; inset: -.35cqw; z-index: 0;
+    border: max(3px, .35cqw) dashed #c7b299; border-radius: 2cqw;
+    background: rgba(255,253,246,.6);
+    animation: ghost-ring .35s ease-out 1;
   }
+  @keyframes ghost-ring { 0% { transform: scale(1.12); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  /* 다시 보기 버튼: 빼기 문제에서 사라지는 연출을 다시 재생 */
+  .board .replay-btn { position: absolute; right: 1.6cqw; bottom: 1.2cqw; z-index: 4;
+    display: none; min-height: max(56px, 4.2cqw); padding: .3cqw 1.3cqw;
+    font-size: max(20px, 1.7cqw); font-weight: 900; white-space: nowrap; }
+  .board .replay-btn.show { display: inline-flex; }
+  /* 스티커 OFF: 그림 영역을 숨기고 숫자 식만 크고 또렷하게 */
+  .board.no-stickers .picture { display: none; }
+  .board.no-stickers .equation { flex: 1; gap: 3.2cqw; }
+  .board.no-stickers .eq-num { min-width: max(112px, 11.5cqw); min-height: max(112px, 11.5cqw);
+    font-size: max(80px, 9cqw); border-radius: 3cqw; }
+  .board.no-stickers .eq-op { font-size: max(72px, 8.2cqw); }
+  .board.no-stickers .eq-answer { min-width: max(132px, 13.5cqw); }
 
   /* 식 영역: a + b = ? */
   .equation { display: flex; align-items: center; justify-content: center; gap: 1.8cqw;
@@ -111,7 +128,12 @@
   .choice:nth-child(1) { background: #ffd9e3; }
   .choice:nth-child(2) { background: #fff3d6; }
   .choice:nth-child(3) { background: #d8f0d0; }
+  .choice:nth-child(4) { background: #d9ecff; }
+  .choice:nth-child(5) { background: #efe0ff; }
   .choice.correct { outline: .6cqw solid #2e9a64; background: #c8e6c9; }
+  /* 5단원: 보기 5개가 한 줄에 넘침 없이 들어오도록 반응형 크기 */
+  .choices.five { gap: 1.2cqw; }
+  .choices.five .choice { flex: 0 0 15.4cqw; font-size: max(44px, 4.6cqw); border-radius: 2.2cqw; }
 </style>
 </head>
 <body>
@@ -121,6 +143,7 @@
       <a class="home-btn" href="index.html">◀ 수학 메뉴</a>
       <span class="title-pill">＋ − 10 이하 더하기·빼기</span>
       <span class="spacer"></span>
+      <button type="button" class="pill-btn sticker-toggle" id="sticker-toggle" aria-pressed="true">스티커 ON</button>
       <span class="stars" id="stars">⭐ 0</span>
       <span data-sound-slot></span>
     </div>
@@ -130,6 +153,7 @@
         <div class="msg" id="msg">눌러서 세어봐요</div>
         <div class="picture" id="picture"></div>
         <div class="equation" id="equation" aria-label="식"></div>
+        <button type="button" class="pill-btn replay-btn" id="replay">↻ 다시 보기</button>
         <div class="stamp" id="stamp">✓</div>
       </section>
 
@@ -153,6 +177,9 @@
   var nextBtn = document.getElementById("next");
   var starsEl = document.getElementById("stars");
   var stampEl = document.getElementById("stamp");
+  var boardEl = document.querySelector(".board");
+  var stickerToggle = document.getElementById("sticker-toggle");
+  var replayBtn = document.getElementById("replay");
 
   var item = window.PAPER_ITEMS[0];   /* 문제마다 5종 스티커 중 한 종류(딸기·꽃·나비·구름·해님) */
   var op = "add";            /* "add" 더하기 / "sub" 빼기 */
@@ -163,6 +190,7 @@
   var lastKey = "";
   var lastOp = "", sameOpRun = 0;
   var countedOrder = [];     /* 톡 눌러 센 딸기 순서 */
+  var vanishTimers = [];     /* 빼기 문제에서 사라지는 연출 타이머 */
 
   var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
 
@@ -204,10 +232,23 @@
     lastOp = op;
   }
 
+  function stickersOn() { return TD.settings.showStickers !== false; }
+  function clearVanish() {
+    vanishTimers.forEach(clearTimeout);
+    vanishTimers = [];
+  }
+  function applyStickerMode() {
+    var on = stickersOn();
+    boardEl.classList.toggle("no-stickers", !on);
+    stickerToggle.textContent = on ? "스티커 ON" : "스티커 OFF";
+    stickerToggle.setAttribute("aria-pressed", on ? "true" : "false");
+    replayBtn.classList.toggle("show", op === "sub" && on);
+  }
+
   /* ---------- 그림 그리기 ---------- */
-  function berryEl(gone) {
+  function berryEl(clickable) {
     var wrap = document.createElement("div");
-    wrap.className = "berry-wrap" + (gone ? " gone" : "");
+    wrap.className = "berry-wrap";
     var img = document.createElement("img");
     img.src = item.src;
     img.alt = item.name;
@@ -216,14 +257,17 @@
     badge.className = "count-badge";
     wrap.appendChild(img);
     wrap.appendChild(badge);
-    if (!gone) {
-      wrap.addEventListener("click", function () { toggleCount(wrap, badge); });
+    if (clickable) {
+      wrap.addEventListener("click", function () {
+        if (wrap.classList.contains("ghost")) return;
+        toggleCount(wrap, badge);
+      });
     }
     return wrap;
   }
   /* 톡 눌러 세기: 누른 순서대로 번호 표시, 다시 누르면 취소 */
   function toggleCount(wrap, badge) {
-    if (phase !== "ask") return;
+    if (phase !== "ask" || wrap.classList.contains("ghost")) return;
     var at = countedOrder.indexOf(wrap);
     if (at >= 0) {
       countedOrder.splice(at, 1);
@@ -258,13 +302,35 @@
     s.setAttribute("aria-hidden", "true");
     return s;
   }
-  function berries(n, goneFrom) {
+  function berries(n) {
     var list = [];
-    for (var i = 0; i < n; i++) list.push(berryEl(goneFrom != null && i >= goneFrom));
+    for (var i = 0; i < n; i++) list.push(berryEl(true));
     return list;
   }
 
+  /* 빼기: 처음에는 a개 모두 선명하게 → 800ms 후 오른쪽 끝부터 150ms 간격으로 b개가 흐릿한 자국이 된다 */
+  function scheduleVanish() {
+    clearVanish();
+    if (op !== "sub" || !stickersOn()) return;
+    var wraps = pictureEl.querySelectorAll(".berry-wrap");
+    for (var k = 0; k < b; k++) {
+      (function (idx, at) {
+        vanishTimers.push(setTimeout(function () {
+          if (wraps[idx]) wraps[idx].classList.add("ghost");
+        }, at));
+      })(a - 1 - k, 800 + k * 150);
+    }
+  }
+  function replayVanish() {
+    if (op !== "sub" || !stickersOn()) return;
+    clearVanish();
+    pictureEl.querySelectorAll(".berry-wrap").forEach(function (w) { w.classList.remove("ghost", "counted"); });
+    countedOrder = [];
+    scheduleVanish();
+  }
+
   function buildPicture() {
+    clearVanish();
     pictureEl.innerHTML = "";
     countedOrder = [];
     if (op === "add") {
@@ -272,8 +338,11 @@
       pictureEl.appendChild(opSign("＋"));
       pictureEl.appendChild(plateEl("blue", String(b), berries(b)));
     } else {
-      /* 전체 a개 중 b개는 흐리게 + × (빼는 것), 남은 것만 셀 수 있음 */
-      pictureEl.appendChild(plateEl("wide", String(a), berries(a, a - b)));
+      /* 처음엔 a개 모두 선명하게, 뺄 b개는 오른쪽 끝부터 자국으로 사라짐(남은 것만 셀 수 있음) */
+      var list = [];
+      for (var i = 0; i < a; i++) list.push(berryEl(i < a - b));
+      pictureEl.appendChild(plateEl("wide", String(a), list));
+      scheduleVanish();
     }
   }
 
@@ -300,10 +369,11 @@
     equationEl.appendChild(ans);
   }
 
-  /* ---------- 숫자 고르기 ---------- */
+  /* ---------- 숫자 고르기: 10 이하 더하기·빼기는 모든 문제에서 0~10 중 중복 없는 5개 보기 ---------- */
   function showChoices() {
     choicesEl.innerHTML = "";
-    TD.adjacentChoices(answer).forEach(function (value) {
+    choicesEl.classList.add("five");
+    TD.fiveChoices(answer).forEach(function (value) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "choice";
@@ -316,7 +386,9 @@
     if (phase !== "ask") return;
     if (value !== answer) {
       retries++;
-      msgEl.textContent = "다시 세어봐요 🔍 " + item.obj + " 톡톡 눌러 세어봐요";
+      msgEl.textContent = stickersOn()
+        ? "다시 세어봐요 🔍 " + item.obj + " 톡톡 눌러 세어봐요"
+        : "다시 계산해봐요 🔍";
       TD.playSound("wrong");
       btn.classList.remove("wiggle"); void btn.offsetWidth;
       btn.classList.add("wiggle");
@@ -346,6 +418,7 @@
   }
 
   function newProblem() {
+    clearVanish();
     makeProblem();
     item = window.pickPaperItem();
     phase = "ask";
@@ -356,12 +429,27 @@
     buildPicture();
     buildEquation(false);
     showChoices();
-    msgEl.textContent = op === "add"
-      ? item.name + item.ga + " 모두 몇 개예요? 세어봐요"
-      : "× 표시한 " + item.obj + " 빼면 몇 개 남아요?";
+    applyStickerMode();
+    if (!stickersOn()) {
+      msgEl.textContent = op === "add"
+        ? a + " + " + b + " = ? 계산해봐요"
+        : a + " − " + b + " = ? 계산해봐요";
+    } else {
+      msgEl.textContent = op === "add"
+        ? item.name + item.ga + " 모두 몇 개예요? 세어봐요"
+        : item.name + " " + a + "개 중 " + b + "개가 사라져요. 몇 개 남아요?";
+    }
   }
 
   nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
+  replayBtn.addEventListener("click", function () { TD.playSound("tap"); replayVanish(); });
+  stickerToggle.addEventListener("click", function () {
+    TD.settings.showStickers = !stickersOn();
+    TD.saveSettings();
+    TD.playSound("tap");
+    lastKey = "";
+    newProblem();
+  });
 
   TD.init({ onSettingsChanged: function () { lastKey = ""; lastOp = ""; sameOpRun = 0; newProblem(); } });
   newProblem();
