@@ -220,3 +220,14 @@
   - `batchim.html` 라이브: `TD_AUDIO_VERSION="20261231f"` · `TD_AUDIO_MAP` 679키 · 스크립트 `audio-map.js?v=20261231f`·`app.js?v=20261231f` · `new Audio` 후킹으로 재생 URL 기록. 받침 타일 클릭 → `ㅂ`(집) `e37bc8aa2f18.mp3?v=20261231f`(읍) · `ㄱ`(역) `2d43ce67c46a.mp3?v=20261231f`(윽) · `ㅇ`(공) `99dcfded2429.mp3?v=20261231f`(응) · `ㄴ`(산) `38d20ff5c827.mp3?v=20261231f`(은) · `ㄹ`(물) `90fb063bc59b.mp3?v=20261231f`(을) · `ㅁ`(봄) `b837fba05039.mp3?v=20261231f`(음) · `ㅅ`(옷) `5e60b5c406c4.mp3?v=20261231f`(읃) 재생 확인. 스크린샷 `downloads/korean-qa-20261231f/batchim-coda7-20261231f-2026-12-31-223257.png`(여+ㄱ=역 풀이 화면).
 - [x] **DESIGN LOCK·회귀 없음**: `shared/style.css`·`assets/todak-*.png`·`assets/paper-*.png`·`korean/trace.html` 로직 변경 0. 내용 변경은 `korean/batchim.html`·`shared/audio-map.js`·`shared/app.js`(폴백·주석)·`README.md`·`PLAN.md`·`QA.md`뿐이고 나머지 HTML은 `?v=` 쿼리만.
 - 한계: 실제 청감(분할 구간 톤·이음매, 받침 대표음 `윽·은·읃·을·음·읍`)은 실기기 스피커로 사람이 확인 필요. `의`(0.42s)는 원본 마지막 구간이 짧아 다른 모음(0.56~0.68s)보다 짧음.
+
+## 받침 대표음 7개 새 버전 · 572 MP3/679키 · ?v=20261231g (2026-12-31j)
+
+받침 대표음 7종(`윽·은·읃·을·음·읍·응`)을 검증 완료된 자연 원본 분할본 `tts-tmp/batchim-coda-v2/<sha1>.mp3` 7개로 교체했다. 매니페스트 사본 `downloads/korean-qa-20261231g/kor-audio-manifest.json`.
+
+- [x] **받침 대표음 7개 교체**: `tts-tmp/batchim-coda-v2/<sha1>.mp3` → `assets/audio/kor/<sha1>.mp3` 동일 파일명 덮어쓰기. 길이·volumedetect 전수: `윽 2d43ce67c46a` 0.30s/3,116B/−15.0 dB · `은 38d20ff5c827` 0.49s/4,652B/−13.2 · `읃 5e60b5c406c4` 0.36s/3,500B/−14.9 · `을 90fb063bc59b` 0.52s/4,844B/−14.6 · `음 b837fba05039` 0.53s/5,036B/−14.6 · `읍 e37bc8aa2f18` 0.30s/3,116B/−15.7 · `응 99dcfded2429` 0.38s/3,692B/−13.8 (모두 −13.2~−15.7 dB, 0.30~0.53s). 고정 해시 `tts-tmp/coda-sha1-20261231g.json`. 매니페스트 `tts-tmp/manifest-kore.json` 7개 항목 갱신(`variant: "kore-coda-v2-20261231g"`).
+- [x] **파일 수·용량**: MP3 572개·`audio-map.js` 679키 유지, 파일명 그대로. 총 4,026,256바이트(약 3.84MB), 총 452.8초. 작업 전 스냅샷(`tts-tmp/kor-sha1-before-20261231g.json`) 대조 → 바뀐 파일 7개뿐·추가 0·나머지 565개 바이트 동일.
+- [x] **버전 통일**: `shared/audio-map.js` `TD_AUDIO_VERSION="20261231g"` · `shared/app.js` `AUDIO_VERSION_FALLBACK="20261231g"` · 모든 HTML 스크립트 태그 23개 `?v=20261231g`(`index.html` 1 · `math/*.html` 7 · `korean/*.html` 15). 내용 변경은 `shared/audio-map.js`·`shared/app.js`(버전·주석)·문서뿐, HTML은 쿼리만.
+- [x] **`work/kor_validate.py` ERRORS: 0** — 맵↔파일 572 양방향 누락 0, manifest 572 전부 `voice: "Kore"`, 문장 타일 128 standalone 유지, 모음 21개 고정 해시(`tts-tmp/vowel-sha1-20261231f.json`) 일치, 받침 대표음 7개 고정 해시(`tts-tmp/coda-sha1-20261231g.json`) 일치, 작업 전 스냅샷 대조(변경 7·추가 0·동일 565), `FINAL_SOUNDS` 7종 대조, 모든 HTML `?v=20261231g`·이전 쿼리(`20261231a`~`f`) 0, `shared/app.js` 폴백 `20261231g`.
+- [x] **DESIGN LOCK·회귀 없음**: `shared/style.css`·`assets/todaktodak-*.png`·`assets/paper-*.png`·`korean/trace.html` 로직·`math/*` 디자인 변경 0.
+- [ ] **라이브 검증** (배포 후 기록)
