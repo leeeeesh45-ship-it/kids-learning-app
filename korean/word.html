@@ -63,6 +63,9 @@
     box-shadow: 0 .7cqw 1.6cqw rgba(122,84,40,.20);
   }
   .choice.syllable { flex: 0 0 20cqw; font-size: max(80px, 8cqw); }
+  /* 3글자 낱말 만들기: 글자 3 + 다른 글자 2 = 5개 보기 — 한 줄에 들어가게 좁힌다 */
+  .choices.five { gap: 1.2cqw; }
+  .choices.five .choice.syllable { flex: 0 0 17cqw; font-size: max(64px, 6.4cqw); }
   .choice:active { transform: translateY(.25cqw); }
   .choice:nth-child(1) { background: #ffd9e3; }
   .choice:nth-child(2) { background: #fff3d6; }
@@ -105,15 +108,124 @@
     </div>
   </main>
 </div>
-<script src="../shared/audio-map.js?v=20261231b"></script>
-<script src="../shared/app.js?v=20261231b"></script>
+<script src="../shared/audio-map.js?v=20261231c"></script>
+<script src="../shared/app.js?v=20261231c"></script>
 <script>
 (function () {
   "use strict";
-  /* 받침 없는 두 글자 낱말 (구체적이고 익숙한 것) */
-  var WORDS = ["나무","바다","우유","사과","기차","모자","바지","오리","개미","나비",
-    "포도","고기","다리","머리","두부","시계","의자","여우","돼지","토끼",
-    "거미","파리","소라","미소","하마","사자","코끼리","바나나","토마토","오이"];
+  /* 받침 없는 2~3글자 낱말 109개 (기존 30 + 동물·음식·물건·자연·가족·생활 79).
+     소리를 듣고 고르기 / 글자를 차례로 눌러 만들기(2글자·3글자 모두) 두 유형에 쓴다. */
+  var WORDS = [
+    "나무",
+    "바다",
+    "우유",
+    "사과",
+    "기차",
+    "모자",
+    "바지",
+    "오리",
+    "개미",
+    "나비",
+    "포도",
+    "고기",
+    "다리",
+    "머리",
+    "두부",
+    "시계",
+    "의자",
+    "여우",
+    "돼지",
+    "토끼",
+    "거미",
+    "파리",
+    "소라",
+    "미소",
+    "하마",
+    "사자",
+    "코끼리",
+    "바나나",
+    "토마토",
+    "오이",
+    "치타",
+    "너구리",
+    "두더지",
+    "고라니",
+    "기러기",
+    "까치",
+    "매미",
+    "제비",
+    "조개",
+    "고래",
+    "타조",
+    "가재",
+    "해파리",
+    "까마귀",
+    "메뚜기",
+    "새우",
+    "개구리",
+    "노루",
+    "배추",
+    "가지",
+    "고추",
+    "피자",
+    "카레",
+    "주스",
+    "치즈",
+    "고구마",
+    "자두",
+    "체리",
+    "키위",
+    "버터",
+    "쿠키",
+    "소시지",
+    "두유",
+    "찌개",
+    "보리",
+    "파스타",
+    "초코",
+    "사이다",
+    "케이크",
+    "토스트",
+    "비누",
+    "지우개",
+    "가위",
+    "치마",
+    "조끼",
+    "구두",
+    "소파",
+    "피아노",
+    "기타",
+    "카메라",
+    "라디오",
+    "보트",
+    "마차",
+    "도미노",
+    "지도",
+    "베개",
+    "주사위",
+    "스티커",
+    "노트",
+    "이마",
+    "허리",
+    "꼬리",
+    "부리",
+    "파도",
+    "모래",
+    "소나기",
+    "무지개",
+    "도깨비",
+    "어머니",
+    "아버지",
+    "아빠",
+    "누나",
+    "오빠",
+    "하루",
+    "요리",
+    "노래",
+    "바위",
+    "개나리",
+    "도토리"
+  ];
   var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
 
   var msgEl = document.getElementById("msg");
@@ -159,11 +271,16 @@
     soundTimers = [];
   }
 
+  /* 직전 10문제(RECENT_MAX)와 겹치지 않게: 최근에 낸 낱말은 다음 출제 후보에서 뺀다. 2·3글자 모두 출제 */
+  var RECENT_MAX = 10;
+  var recentWords = [];
   function pickWord() {
-    var guard = 0;
-    do { word = WORDS[TD.randInt(0, WORDS.length - 1)]; }
-    while ((word === lastWord || (mode === "build" && word.length !== 2)) && guard++ < 30);
+    var pool = WORDS.filter(function (w) { return recentWords.indexOf(w) < 0; });
+    if (!pool.length) pool = WORDS.filter(function (w) { return w !== lastWord; });
+    word = pool[TD.randInt(0, pool.length - 1)];
     lastWord = word;
+    recentWords.push(word);
+    while (recentWords.length > RECENT_MAX) recentWords.shift();
   }
 
   function speakerBtn(text) {
@@ -214,6 +331,7 @@
     list.splice(2, 1);
     list.splice(pos, 0, word);
     choicesEl.innerHTML = "";
+    choicesEl.classList.remove("five");
     list.forEach(function (value) {
       var btn = document.createElement("button");
       btn.type = "button";
@@ -225,7 +343,7 @@
   }
 
   function showBuildChoices() {
-    /* 낱말 글자 2개 + 다른 낱말에서 가져온 글자 2개, 섞어서 제시 */
+    /* 낱말의 모든 글자(2글자면 2개, 3글자면 3개) + 다른 낱말에서 가져온 글자 2개, 섞어서 제시 */
     var pool = [];
     WORDS.forEach(function (w) {
       for (var i = 0; i < w.length; i++) {
@@ -233,8 +351,9 @@
       }
     });
     var extras = TD.shuffle(pool).slice(0, 2);
-    var list = TD.shuffle([word[0], word[1]].concat(extras));
+    var list = TD.shuffle(word.split("").concat(extras));
     choicesEl.innerHTML = "";
+    choicesEl.classList.toggle("five", list.length > 4);
     list.forEach(function (ch) {
       var btn = document.createElement("button");
       btn.type = "button";
@@ -348,12 +467,13 @@
     if (TD.settings.soundOn === lastSoundOn) return;
     lastSoundOn = TD.settings.soundOn;
     lastWord = "";
+    recentWords = [];
     newProblem();
   }
   document.addEventListener("click", function () { setTimeout(syncSoundMode, 0); });
 
   nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
-  TD.init({ onSettingsChanged: function () { lastSoundOn = TD.settings.soundOn; lastWord = ""; newProblem(); } });
+  TD.init({ onSettingsChanged: function () { lastSoundOn = TD.settings.soundOn; lastWord = ""; recentWords = []; newProblem(); } });
   newProblem();
 })();
 </script>

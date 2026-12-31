@@ -31,6 +31,14 @@
   .tile.vowel { background: #dcefff; color: #2e6db4; }
   .tile.answer { background: #eef6ff; border: .55cqw dashed #8fc1ee; color: #8fc1ee; }
   .tile.answer.solved { background: #c8e6c9; border: .55cqw solid #43a047; color: #2e7d32; }
+  /* 초성 ㅇ은 소리가 없다: 타일에 작은 '소리 없음' 배지 */
+  .tile.silent { position: relative; }
+  .tile.silent::after {
+    content: "소리 없음"; position: absolute; top: .5cqw; right: .6cqw;
+    font-size: max(16px, 1.5cqw); font-weight: 800; color: #c0392b;
+    background: #fff3f3; border: .25cqw solid #ffffff; border-radius: 999px;
+    padding: .1cqw .7cqw; white-space: nowrap;
+  }
   .tile:active { transform: translateY(.25cqw); }
   .op-sign { font-size: max(64px, 6.4cqw); font-weight: 900; color: #e08a3c;
     text-shadow: 0 .3cqw 0 #ffffff; line-height: 1; }
@@ -73,6 +81,7 @@
   }
   .hint.show { opacity: 1; background: #fff1cc; border: .3cqw solid #ffffff;
     box-shadow: 0 .35cqw 0 rgba(90,70,50,.12), 0 .6cqw 1.2cqw rgba(40,65,75,.14); }
+  .hint.show.info { background: #eef6ff; color: #2e6db4; }
 </style>
 </head>
 <body>
@@ -99,15 +108,18 @@
     </div>
   </main>
 </div>
-<script src="../shared/audio-map.js?v=20261231b"></script>
-<script src="../shared/app.js?v=20261231b"></script>
+<script src="../shared/audio-map.js?v=20261231c"></script>
+<script src="../shared/app.js?v=20261231c"></script>
 <script>
 (function () {
   "use strict";
   /* 받침 없는 글자만: 초성 14 × 중성 10 (쌍자음·겹모음 제외) */
   var INITIALS = ["ㄱ","ㄴ","ㄷ","ㄹ","ㅁ","ㅂ","ㅅ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
-  var INITIAL_NAMES = ["기역","니은","디귿","리을","미음","비읍","시옷","이응",
-    "지읒","치읓","키읔","티읕","피읖","히읗"];
+  /* 글자 알기에서는 자음 '이름'(기역~히읗, jamo.html에서 사용)이 아니라 '음가'(그~흐)로 읽는다.
+     ㅇ은 초성에서 소리가 나지 않으므로 '으'가 아니라 무음(배지 '소리 없음')으로 처리. */
+  var CONSONANT_SOUNDS = { "ㄱ":"그","ㄴ":"느","ㄷ":"드","ㄹ":"르","ㅁ":"므","ㅂ":"브","ㅅ":"스",
+    "ㅈ":"즈","ㅊ":"츠","ㅋ":"크","ㅌ":"트","ㅍ":"프","ㅎ":"흐" };
+  var SILENT_CONSONANT = "ㅇ";
   var MEDIALS = ["ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ"];
   var MEDIAL_SOUNDS = ["아","야","어","여","오","요","우","유","으","이"];
   var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
@@ -144,8 +156,9 @@
   var hintEl = document.getElementById("hint");
   var hintTimer = null;
 
-  function showHint(text) {
+  function showHint(text, info) {
     hintEl.textContent = text;
+    hintEl.classList.toggle("info", !!info);
     hintEl.classList.add("show");
     if (hintTimer) clearTimeout(hintTimer);
     hintTimer = setTimeout(function () { hintEl.classList.remove("show"); hintTimer = null; }, 4000);
@@ -153,6 +166,7 @@
   function hideHint() {
     if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
     hintEl.classList.remove("show");
+    hintEl.classList.remove("info");
     hintEl.textContent = "";
   }
 
@@ -185,12 +199,18 @@
     return list;
   }
 
-  function tile(text, cls, speakText) {
+  function tile(text, cls, speakText, opts) {
+    opts = opts || {};
     var b = document.createElement("button");
     b.type = "button";
     b.className = "tile " + cls;
     b.textContent = text;
-    b.addEventListener("click", function () { if (speakText) TD.speak(speakText); });
+    if (opts.silent) {
+      b.setAttribute("aria-label", text + " 소리 없음");
+      b.addEventListener("click", function () { showHint("ㅇ은 소리가 없어요", true); });
+    } else {
+      b.addEventListener("click", function () { if (speakText) TD.speak(speakText); });
+    }
     return b;
   }
   function sign(text) {
@@ -213,7 +233,11 @@
       promptEl.appendChild(sp);
       return;
     }
-    promptEl.appendChild(tile(cho, "consonant", INITIAL_NAMES[INITIALS.indexOf(cho)]));
+    if (cho === SILENT_CONSONANT) {
+      promptEl.appendChild(tile(cho, "consonant silent", null, { silent: true }));
+    } else {
+      promptEl.appendChild(tile(cho, "consonant", CONSONANT_SOUNDS[cho]));
+    }
     promptEl.appendChild(sign("＋"));
     promptEl.appendChild(tile(jung, "vowel", MEDIAL_SOUNDS[MEDIALS.indexOf(jung)]));
     promptEl.appendChild(sign("="));
