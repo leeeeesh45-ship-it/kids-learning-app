@@ -135,9 +135,11 @@
 
 
   /* ---------- 음성 읽어주기 ----------
-     우선순위: shared/audio-map.js의 밝은 선생님(ko-kr-assistant-3) MP3 → 미등록·재생 실패 시에만
+     우선순위: shared/audio-map.js의 차분한 선생님(ko-kr-storyteller-9) MP3 → 미등록·재생 실패 시에만
      태블릿 기본 TTS(speechSynthesis, ko-KR, 오프라인)로 폴백. 소리 토글을 따르고,
-     새로 읽을 때는 이전에 재생 중이던 MP3/TTS를 즉시 멈춘다. 국어 단원에서 사용. */
+     새로 읽을 때는 이전에 재생 중이던 MP3/TTS를 즉시 멈춘다. 국어 단원에서 사용.
+     MP3 URL에는 audio-map.js의 TD_AUDIO_VERSION(?v=20261231b)을 붙여 이전 목소리 파일 캐시를 피한다. */
+  var AUDIO_VERSION_FALLBACK = "20261231b";
   var currentAudio = null;  /* 지금 재생 중인 MP3 Audio 객체 */
   var speakToken = 0;       /* 이전 요청의 늦은 폴백이 새 재생을 덮지 않게 하는 번호표 */
   function stopSpeaking() {
@@ -186,7 +188,8 @@
     var rel = audioPathFor(text);
     if (rel && typeof Audio !== "undefined") {
       try {
-        var el = new Audio(audioBase() + rel);
+        var ver = window.TD_AUDIO_VERSION || AUDIO_VERSION_FALLBACK;
+        var el = new Audio(audioBase() + rel + "?v=" + ver);
         currentAudio = el;
         el.addEventListener("ended", function () { if (currentAudio === el) currentAudio = null; });
         var p = el.play();
