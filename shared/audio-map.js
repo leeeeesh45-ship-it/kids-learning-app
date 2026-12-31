@@ -1,8 +1,8 @@
 /* 토닥토닥 한글·숫자 놀이터 — 국어 음성 사전 (shared/app.js TD.speak가 사용)
-   목소리: 전체 ko-kr-storyteller-9 (차분한 여자 선생님), 단 기본모음 10개+이중모음 11개는 명료도 때문에 Kore
+   목소리: 전체 단일 목소리 Kore (모음 21개 포함 557개 항목 전부 · 문장 타일 128개도 전원 단독 녹음)
    557개 항목 · assets/audio/kor/<hash>.mp3
    값 경로는 사이트 루트 기준 상대 경로이며, TD.speak가 페이지 위치(korean/*.html → ../)에 맞춰 읽는다.
-   MP3 URL에는 TD_AUDIO_VERSION(?v=20261231c)이 붙어 이전 목소리 캐시를 피한다.
+   MP3 URL에는 TD_AUDIO_VERSION(?v=20261231d)이 붙어 이전 목소리 캐시를 피한다.
    별칭: 자음 기호 ㄱ~ㅎ → 기역~히읗, 모음 기호 ㅏ~ㅣ → 아~이, 이중모음 기호 ㅐ~ㅢ → 애~의, 마침표 없는 문장 → 마침표 문장과 같은 파일 */
 window.TD_AUDIO_MAP = {
   /* 자음 이름 14 (기역~히읗) — 14개 */
@@ -153,7 +153,7 @@ window.TD_AUDIO_MAP = {
   "바위": "assets/audio/kor/cdf761e41bd0.mp3",
   "개나리": "assets/audio/kor/5a55a174f2c0.mp3",
   "도토리": "assets/audio/kor/17340ce1e085.mp3",
-  /* 문장 타일 (문장 72개 어절 — 어절 경계 분할 우선, 안 되면 단독) — 128개 */
+  /* 문장 타일 128 (문장 72개 어절 — 전원 단독 녹음 Kore) — 128개 */
   "바다에": "assets/audio/kor/f5b547503306.mp3",
   "가요.": "assets/audio/kor/702883b3f9a1.mp3",
   "우유를": "assets/audio/kor/ba974f1a6611.mp3",
@@ -683,6 +683,6 @@ window.TD_AUDIO_MAP = {
   "꽃이 예뻐요": "assets/audio/kor/4ded48a1d084.mp3",
   "눈사람을 만들어요": "assets/audio/kor/2d9dd10628ce.mp3"
 };
-window.TD_AUDIO_VOICE = "ko-kr-storyteller-9";
+window.TD_AUDIO_VOICE = "Kore";
 window.TD_AUDIO_VOWEL_VOICE = "Kore";
-window.TD_AUDIO_VERSION = "20261231c";
+window.TD_AUDIO_VERSION = "20261231d";
