@@ -9,7 +9,21 @@
   .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
     background: rgba(255,248,230,.94); border: .3cqw solid #ffffff; border-radius: 999px;
     padding: .5cqw 1.8cqw; box-shadow: 0 .5cqw 1.4cqw rgba(122,84,40,.16); }
-  .play { flex: 1; display: flex; gap: 1.6cqw; margin-top: 1.4cqw; min-height: 0; }
+  /* 하단 버튼이 교사용 ⚙️(오른쪽 아래 고정)와 겹치지 않게 아래·오른쪽 여백 확보 */
+  .play { flex: 1; display: flex; gap: 1.6cqw; margin-top: 1.4cqw; min-height: 0;
+    padding-bottom: max(68px, 5.6cqw); }
+  .action-row { padding-right: max(76px, 5.8cqw); }
+  /* 768 세로 등 좁은 화면: 최소 높이를 줄여 세로 넘침 방지 */
+  @media (max-width: 900px) {
+    .play { gap: 10px; margin-top: 8px; padding-bottom: 64px; }
+    .tab { min-height: 48px; font-size: 20px; }
+    .pick { min-height: 52px; font-size: 28px; }
+    .act-btn { min-height: 56px; font-size: 21px; }
+    .hint { min-height: 34px; font-size: 19px; }
+    .picker { gap: 8px; padding: 8px; }
+    .side { gap: 8px; }
+    .board { padding: 10px 12px; gap: 8px; }
+  }
   .board {
     position: relative; flex: 1.25; min-height: 0;
     background: #fffdf6; border: .6cqw solid #ffffff; border-radius: 3cqw;
@@ -98,11 +112,21 @@
 (function () {
   "use strict";
   /* 획 정의: 0~100 좌표의 점들을 이은 선. 획 순서대로 색이 채워진다. */
+  /* 원은 위에서 시작해 시계 반대 방향으로 그린다 (ㅇ·ㅎ·아·0·8 공통) */
   function circle(cx, cy, r) {
     var pts = [];
     for (var i = 0; i <= 24; i++) {
-      var a = -Math.PI / 2 + (i / 24) * Math.PI * 2;
+      var a = -Math.PI / 2 - (i / 24) * Math.PI * 2;
       pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    return pts;
+  }
+  /* 8: 끊어지지 않는 한 획 (위에서 시작해 가운데를 지나 아래 원을 돌아 제자리) */
+  function eight() {
+    var pts = [];
+    for (var i = 0; i <= 48; i++) {
+      var a = -Math.PI / 2 - (i / 48) * Math.PI * 2;
+      pts.push([50 + Math.sin(a) * 17, 50 + Math.sin(a) * Math.cos(a) * 34]);
     }
     return pts;
   }
@@ -125,8 +149,8 @@
   var VOWELS = [
     ["ㅏ","아",[[[42,18],[42,82]],[[42,50],[72,50]]]],
     ["ㅑ","야",[[[42,18],[42,82]],[[42,36],[72,36]],[[42,62],[72,62]]]],
-    ["ㅓ","어",[[[58,18],[58,82]],[[28,50],[58,50]]]],
-    ["ㅕ","여",[[[58,18],[58,82]],[[28,36],[58,36]],[[28,62],[58,62]]]],
+    ["ㅓ","어",[[[28,50],[58,50]],[[58,18],[58,82]]]],
+    ["ㅕ","여",[[[28,36],[58,36]],[[28,62],[58,62]],[[58,18],[58,82]]]],
     ["ㅗ","오",[[[50,34],[50,66]],[[22,66],[78,66]]]],
     ["ㅛ","요",[[[38,34],[38,66]],[[62,34],[62,66]],[[22,66],[78,66]]]],
     ["ㅜ","우",[[[22,34],[78,34]],[[50,34],[50,78]]]],
@@ -154,13 +178,13 @@
   var NUMBERS = [
     ["1","",[[[38,34],[56,22],[56,80]]]],
     ["2","",[[[34,36],[46,24],[62,26],[68,40],[62,56],[34,78],[70,78]]]],
-    ["3","",[[[34,30],[58,24],[68,38],[56,50],[40,50]],[[56,50],[68,62],[58,78],[34,74]]]],
-    ["4","",[[[62,80],[62,22],[30,62],[76,62]]]],
+    ["3","",[[[34,30],[58,24],[68,38],[56,50],[42,50],[56,50],[68,62],[58,78],[34,74]]]],
+    ["4","",[[[64,82],[64,20],[28,62],[78,62]]]],
     ["5","",[[[68,24],[38,24],[36,48],[56,44],[68,56],[60,76],[36,76]]]],
     ["6","",[[[64,28],[46,40],[36,60],[42,76],[60,78],[68,64],[58,50],[40,54]]]],
     ["7","",[[[30,26],[72,26],[46,80]]]],
-    ["8","",[circle(50,36,15),circle(50,66,19)]],
-    ["9","",[[[36,72],[54,60],[64,40],[58,26],[42,24],[34,38],[44,52],[62,46]]]],
+    ["8","",[eight()]],
+    ["9","",[[[38,58],[34,40],[44,25],[60,26],[67,41],[59,56],[44,58],[38,58]]]],
     ["0","",[circle(50,52,26)]]
   ];
   var GROUPS = [
@@ -192,6 +216,10 @@
   var done = false;
   var retries = 0, stars = 0;
   var hintTimer = null;
+  var voiceTimer = null;
+  function cancelVoiceTimer() {
+    if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; }
+  }
 
   function showHint(text) {
     hintEl.textContent = text;
@@ -271,9 +299,11 @@
     }
   }
 
-  function reset() {
+  function reset(keepRetries) {
+    cancelVoiceTimer();
     checkpoints = buildCheckpoints(item[2]);
-    strokeIdx = 0; pointIdx = 0; done = false; retries = 0;
+    strokeIdx = 0; pointIdx = 0; done = false;
+    if (!keepRetries) retries = 0;
     hideHint();
     stampEl.classList.remove("show");
     nextBtn.classList.remove("show");
@@ -289,7 +319,11 @@
     stampEl.classList.add("show");
     msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " " + item[0] + " 다 썼어요!";
     TD.playSound("correct");
-    if (item[1]) setTimeout(function () { TD.speak(item[1]); }, 650);
+    var speakText = item[1];
+    cancelVoiceTimer();
+    if (speakText) voiceTimer = setTimeout(function () {
+      voiceTimer = null; TD.speak(speakText);
+    }, 650);
     TD.addRecord({
       activity: "점선 따라쓰기",
       range: group.label + " " + item[0],
@@ -382,7 +416,7 @@
 
   retryBtn.addEventListener("click", function () {
     if (!done) retries++;
-    reset();
+    reset(true);   /* 다시 그리기 횟수는 완료 기록까지 유지 */
   });
   nextBtn.addEventListener("click", function () {
     var idx = group.items.indexOf(item);

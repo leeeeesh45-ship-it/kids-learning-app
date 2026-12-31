@@ -31,6 +31,10 @@
     word-break: keep-all; overflow-wrap: normal;
     line-height: 1.16; padding: 0 1cqw; text-align: center;
   }
+  /* 긴 아이콘(ㄱ+ㅏ=가·고+ㅇ=공)이 왼쪽 위 번호 배지와 겹치지 않게 */
+  .unit { padding: 4.6cqw 1cqw 1cqw; }
+  .unit .icon { padding: 0 5.6cqw; white-space: nowrap; }
+  .k2 .icon, .k4 .icon { font-size: max(34px, 4.1cqw); }
   #msg { margin-top: 1.6cqw; }
   .trace-link { margin-top: 1.6cqw; min-height: max(72px, 6.4cqw); flex-direction: row; gap: 1.6cqw; background: linear-gradient(180deg, #fffdf6, #ffe9f2); }
   .trace-link .label { font-size: max(28px, 2.8cqw); }
@@ -67,7 +71,7 @@
       </a>
       <a class="big-card unit k4" href="batchim.html">
         <span class="num">4</span>
-        <span class="icon" aria-hidden="true">가+ㅁ=감</span>
+        <span class="icon" aria-hidden="true">고+ㅇ=공</span>
         <span class="label">받침 글자</span>
         <span class="sub">받침 붙여 글자 만들기</span>
       </a>

@@ -85,7 +85,7 @@
   <main class="content">
     <div class="topbar">
       <a class="home-btn" href="index.html">◀ 국어 메뉴</a>
-      <span class="title-pill">가+ㅁ 받침 글자</span>
+      <span class="title-pill">고+ㅇ 받침 글자</span>
       <span class="spacer"></span>
       <span class="stars" id="stars">⭐ 0</span>
       <span data-sound-slot></span>
@@ -140,6 +140,14 @@
   var stampEl = document.getElementById("stamp");
   var hintEl = document.getElementById("hint");
   var hintTimer = null;
+  var voiceTimer = null;
+  function cancelVoiceTimer() {
+    if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; }
+  }
+  /* 받침 타일 발음: 낱자 이름(기역·미음)이 아니라 받침 대표음(7소리)으로 읽는다.
+     ㅅ·ㅊ 받침은 [ㄷ] 소리라 '드', ㅇ 받침은 '응' 음성이 없어 이름 '이응'으로 대신한다. */
+  var FINAL_SOUNDS = { "ㄱ":"그", "ㄴ":"느", "ㄹ":"르", "ㅁ":"므", "ㅂ":"브",
+    "ㅅ":"드", "ㅊ":"드", "ㅇ":"이응" };
 
   function showHint(text) {
     hintEl.textContent = text;
@@ -222,8 +230,7 @@
     }
     promptEl.appendChild(tile(item.base, "base", item.base));
     promptEl.appendChild(sign("＋"));
-    /* 받침 낱자는 이름(기역·미음…)으로 읽는다 — audio-map 기호 별칭 사용 */
-    promptEl.appendChild(tile(item.final, "final", item.final));
+    promptEl.appendChild(tile(item.final, "final", FINAL_SOUNDS[item.final] || item.final));
     promptEl.appendChild(sign("="));
     var ans = tile(solved ? item.answer : "?", "answer" + (solved ? " solved pop" : ""),
       solved ? item.answer : null);
@@ -265,10 +272,14 @@
     stampEl.classList.remove("show"); void stampEl.offsetWidth;
     stampEl.classList.add("show");
     msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] +
-      " " + item.base + "＋" + item.final + "=" + item.answer + "예요!";
+      " " + item.base + "＋" + item.final + "=" + item.answer + "이에요!";
     TD.playSound("correct");
     /* 짧은 정답 효과음이 끝난 뒤 글자 소리를 한 번만 들려준다 */
-    setTimeout(function () { TD.speak(item.answer); }, 650);
+    var speakAnswer = item.answer;
+    cancelVoiceTimer();
+    voiceTimer = setTimeout(function () {
+      voiceTimer = null; TD.speak(speakAnswer);
+    }, 650);
     TD.addRecord({
       activity: "받침 글자",
       range: item.base + "+" + item.final + "=" + item.answer + " · " +
@@ -283,6 +294,7 @@
   }
 
   function newProblem() {
+    cancelVoiceTimer();
     var list = makeProblem();
     phase = "ask";
     retries = 0;
@@ -295,7 +307,12 @@
     msgEl.textContent = mode === "attach"
       ? item.base + "에 받침 " + item.final + "을 붙이면 어떤 글자예요?"
       : "소리를 듣고 받침 글자를 골라봐요 🔊";
-    if (mode === "hear") setTimeout(function () { TD.speak(item.answer); }, 350);
+    if (mode === "hear") {
+      var hearAnswer = item.answer;
+      voiceTimer = setTimeout(function () {
+        voiceTimer = null; TD.speak(hearAnswer);
+      }, 350);
+    }
   }
 
   /* 소리 켜기/끄기 변경 감지: 듣기↔붙이기 유형을 다시 골라 문제를 새로 낸다 */

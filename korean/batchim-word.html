@@ -116,11 +116,12 @@
     "오늘", "우산", "운동장", "이불", "인사", "자동차", "자전거", "장갑", "장난감", "책상",
     "칠판", "할머니", "공원", "강아지", "고양이", "당근", "겨울", "가을", "내일"
   ];
-  /* 받침 글자 찾기 유형: 받침 있는 글자가 정확히 1개인 낱말만 (23개) */
+  /* 받침 글자 찾기 유형: 받침 있는 글자가 정확히 1개인 낱말만 (22개).
+     내일은 '내'·'일' 낱자 음성 키가 둘 다 없어 찾기 유형에서 제외(듣기 유형에는 유지) */
   var FIND_WORDS = [
     "학교", "친구", "가방", "교실", "그림", "딸기", "바람", "부엌", "수박", "엄마",
     "여름", "오늘", "우산", "이불", "인사", "자동차", "자전거", "할머니", "강아지",
-    "고양이", "겨울", "가을", "내일"
+    "고양이", "겨울", "가을"
   ];
   var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
 
@@ -142,6 +143,16 @@
   var stampEl = document.getElementById("stamp");
   var hintEl = document.getElementById("hint");
   var hintTimer = null;
+  var voiceTimer = null;
+  var revealTimer = null;
+  function cancelTimers() {
+    if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; }
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+  }
+  function copula(w) {
+    var c = w.charCodeAt(w.length - 1);
+    return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0) ? "이에요!" : "예요!";
+  }
 
   function showHint(text) {
     hintEl.textContent = text;
@@ -236,16 +247,24 @@
     starsEl.textContent = "⭐ " + stars;
     if (mode === "find" && foundCh) {
       /* 찾은 글자를 초록으로 한 번 튀게 보여 준 뒤 완성 낱말로 바꾼다 */
-      setTimeout(function () { if (phase === "done") buildPrompt(true); }, 900);
+      var revealWord = word;
+      revealTimer = setTimeout(function () {
+        revealTimer = null;
+        if (phase === "done" && word === revealWord) buildPrompt(true);
+      }, 900);
     } else {
       buildPrompt(true);
     }
     stampEl.classList.remove("show"); void stampEl.offsetWidth;
     stampEl.classList.add("show");
-    msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " " + word + "예요!";
+    msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " " + word + copula(word);
     TD.playSound("correct");
     /* 짧은 정답 효과음이 끝난 뒤 낱말 소리를 한 번만 들려준다 */
-    setTimeout(function () { TD.speak(word); }, 650);
+    var speakWord = word;
+    if (voiceTimer) clearTimeout(voiceTimer);
+    voiceTimer = setTimeout(function () {
+      voiceTimer = null; TD.speak(speakWord);
+    }, 650);
     TD.addRecord({
       activity: "받침 낱말",
       range: word + " · " + (mode === "hear" ? "소리 듣고 고르기" : "받침 글자 찾기"),
@@ -289,6 +308,7 @@
   }
 
   function newProblem() {
+    cancelTimers();
     TD.stopSpeak();
     turn++;
     /* 소리 꺼짐: 듣기 문제 대신 받침 글자 찾기(시각 유형)로 자동 전환 */
@@ -304,7 +324,10 @@
       choicesEl.classList.remove("hide");
       showHearChoices();
       msgEl.textContent = "소리를 듣고 낱말을 골라봐요 🔊";
-      setTimeout(function () { TD.speak(word); }, 350);
+      var hearWord = word;
+      voiceTimer = setTimeout(function () {
+        voiceTimer = null; TD.speak(hearWord);
+      }, 350);
     } else {
       choicesEl.classList.add("hide");
       msgEl.textContent = "'" + word + "'에서 받침이 있는 글자를 눌러봐요";
