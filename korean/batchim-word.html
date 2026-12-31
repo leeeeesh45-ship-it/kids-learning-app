@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>받침 낱말 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
+    background: rgba(255,248,230,.94); border: .3cqw solid #ffffff; border-radius: 999px;
+    padding: .5cqw 1.8cqw; box-shadow: 0 .5cqw 1.4cqw rgba(122,84,40,.16); }
+  .play { flex: 1; display: flex; flex-direction: column; gap: 1.4cqw;
+    margin-top: 1.4cqw; min-height: 0; }
+  .board {
+    position: relative; flex: 1; min-height: 0;
+    background: #fffdf6; border: .6cqw solid #ffffff; border-radius: 3cqw;
+    box-shadow: 0 1cqw 2.6cqw rgba(122,84,40,.20), inset 0 0 0 .5cqw #fdf0d5;
+    padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; gap: 1.1cqw;
+  }
+  .board .stamp { right: 2cqw; top: 1.2cqw; }
+  .prompt { flex: 1; min-height: 0; display: flex; align-items: center;
+    justify-content: center; gap: 1.6cqw; }
+  .syl-tile {
+    min-width: 20cqw; min-height: max(140px, 16cqw); border-radius: 3cqw;
+    border: .55cqw solid #ffffff; background: #dcefff; cursor: pointer;
+    font-family: inherit; font-size: max(110px, 12cqw); font-weight: 900; color: #2e6db4;
+    box-shadow: 0 .7cqw 1.8cqw rgba(122,84,40,.16), inset 0 0 0 .6cqw rgba(255,255,255,.55);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .syl-tile.found { background: #c8e6c9; border: .55cqw solid #43a047; color: #2e7d32; }
+  .syl-tile:active { transform: translateY(.25cqw); }
+  .big-word {
+    min-width: 44cqw; min-height: max(140px, 16cqw); border-radius: 3cqw;
+    border: .55cqw solid #ffffff; background: #c8e6c9; cursor: pointer;
+    font-family: inherit; font-size: max(110px, 12cqw); font-weight: 900; color: #2e7d32;
+    letter-spacing: .06em;
+    box-shadow: 0 .7cqw 1.8cqw rgba(122,84,40,.16), inset 0 0 0 .6cqw rgba(255,255,255,.55);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .speaker {
+    min-width: max(110px, 11cqw); min-height: max(110px, 11cqw); border-radius: 50%;
+    border: .55cqw solid #ffffff; background: #ffe3e3; cursor: pointer;
+    font-size: max(64px, 6.4cqw);
+    box-shadow: 0 .7cqw 1.8cqw rgba(122,84,40,.18);
+  }
+  .speaker:active, .big-word:active { transform: translateY(.25cqw); }
+  .action-row { min-height: max(100px, 10cqw); display: flex; align-items: center;
+    justify-content: center; gap: 1.6cqw; }
+  .next-btn {
+    display: none; min-width: 36cqw; min-height: max(80px, 7.2cqw);
+    border-radius: 999px; cursor: pointer; border: .5cqw solid #ffffff;
+    background: #66bb6a; color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900;
+    box-shadow: 0 .8cqw 1.8cqw rgba(70,130,70,.32);
+  }
+  .next-btn.show { display: block; }
+  .choices { display: flex; gap: 1.6cqw; justify-content: center; }
+  .choices.hide { display: none; }
+  .choice {
+    flex: 0 0 27cqw; min-height: max(100px, 10cqw); border-radius: 2.4cqw; cursor: pointer;
+    border: .5cqw solid #ffffff; font-family: inherit;
+    font-size: max(64px, 6.4cqw); font-weight: 900; color: #5d3d1e;
+    letter-spacing: .04em;
+    box-shadow: 0 .7cqw 1.6cqw rgba(122,84,40,.20);
+  }
+  .choice:active { transform: translateY(.25cqw); }
+  .choice:nth-child(1) { background: #ffd9e3; }
+  .choice:nth-child(2) { background: #fff3d6; }
+  .choice:nth-child(3) { background: #d8f0d0; }
+  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+  /* 오답 힌트: 질문(msg)을 그대로 둔 채 아래 보조 안내로 잠깐 보여 준다 */
+  .hint {
+    min-height: max(40px, 4cqw); display: flex; align-items: center; justify-content: center;
+    border-radius: 999px; padding: .4cqw 1.6cqw; text-align: center;
+    font-size: max(26px, 2.4cqw); font-weight: 800; color: #c0392b;
+    opacity: 0; transition: opacity .2s;
+  }
+  .hint.show { opacity: 1; background: #fff1cc; border: .3cqw solid #ffffff;
+    box-shadow: 0 .35cqw 0 rgba(90,70,50,.12), 0 .6cqw 1.2cqw rgba(40,65,75,.14); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="index.html">◀ 국어 메뉴</a>
+      <span class="title-pill">🏫 받침 낱말</span>
+      <span class="spacer"></span>
+      <span class="stars" id="stars">⭐ 0</span>
+      <span data-sound-slot></span>
+    </div>
+    <div class="play">
+      <section class="board" aria-label="받침 낱말 문제">
+        <div class="msg" id="msg">소리를 듣고 낱말을 골라봐요</div>
+        <div class="prompt" id="prompt"></div>
+        <div class="hint" id="hint" role="status" aria-live="polite"></div>
+        <div class="stamp" id="stamp">✓</div>
+      </section>
+      <div class="action-row">
+        <div class="choices" id="choices" aria-label="낱말 고르기"></div>
+        <button type="button" class="next-btn" id="next">다음 문제 ▶</button>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../shared/audio-map.js?v=20261231c"></script>
+<script src="../shared/app.js?v=20261231c"></script>
+<script>
+(function () {
+  "use strict";
+  /* 받침 있는 생활 낱말 39개: 낱말 전체 음성 키가 있는 것만 쓴다.
+     (소풍·수영·단풍·아침은 조사 붙은 형태만 음성이 있어 제외 — 음성 추가 시 넣을 수 있다) */
+  var WORDS = [
+    "학교", "친구", "가방", "간식", "교실", "그림", "눈사람", "동생", "딸기", "바람",
+    "부엌", "색종이", "선생님", "수박", "신발", "양말", "얼굴", "엄마", "여름", "연못",
+    "오늘", "우산", "운동장", "이불", "인사", "자동차", "자전거", "장갑", "장난감", "책상",
+    "칠판", "할머니", "공원", "강아지", "고양이", "당근", "겨울", "가을", "내일"
+  ];
+  /* 받침 글자 찾기 유형: 받침 있는 글자가 정확히 1개인 낱말만 (23개) */
+  var FIND_WORDS = [
+    "학교", "친구", "가방", "교실", "그림", "딸기", "바람", "부엌", "수박", "엄마",
+    "여름", "오늘", "우산", "이불", "인사", "자동차", "자전거", "할머니", "강아지",
+    "고양이", "겨울", "가을", "내일"
+  ];
+  var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
+
+  function hasBatchim(ch) {
+    var c = ch.charCodeAt(0);
+    return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0;
+  }
+  /* 음성 키가 있는 글자만 읽는다. 없으면 낱말 전체 소리로 대신한다 (없는 음성을 만들지 않음) */
+  function speakSyllable(ch) {
+    if (window.TD_AUDIO_MAP && window.TD_AUDIO_MAP[ch]) TD.speak(ch);
+    else TD.speak(word);
+  }
+
+  var msgEl = document.getElementById("msg");
+  var promptEl = document.getElementById("prompt");
+  var choicesEl = document.getElementById("choices");
+  var nextBtn = document.getElementById("next");
+  var starsEl = document.getElementById("stars");
+  var stampEl = document.getElementById("stamp");
+  var hintEl = document.getElementById("hint");
+  var hintTimer = null;
+
+  function showHint(text) {
+    hintEl.textContent = text;
+    hintEl.classList.add("show");
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { hintEl.classList.remove("show"); hintTimer = null; }, 4000);
+  }
+  function hideHint() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    hintEl.classList.remove("show");
+    hintEl.textContent = "";
+  }
+
+  var word = "";
+  var mode = "hear";     /* hear: 소리 듣고 낱말 고르기, find: 받침 있는 글자 찾기 */
+  var phase = "ask";
+  var retries = 0, stars = 0, lastWord = "", turn = 0, lastPos = -1;
+
+  /* 직전 10문제(RECENT_MAX)와 겹치지 않게: 최근에 낸 낱말은 다음 출제 후보에서 뺀다 */
+  var RECENT_MAX = 10;
+  var recentWords = [];
+  function pickWord(pool) {
+    var candidates = pool.filter(function (w) { return recentWords.indexOf(w) < 0; });
+    if (!candidates.length) candidates = pool.filter(function (w) { return w !== lastWord; });
+    word = candidates[TD.randInt(0, candidates.length - 1)];
+    lastWord = word;
+    recentWords.push(word);
+    while (recentWords.length > RECENT_MAX) recentWords.shift();
+  }
+
+  function speakerBtn(text) {
+    var sp = document.createElement("button");
+    sp.type = "button";
+    sp.className = "speaker";
+    sp.textContent = "🔊";
+    sp.setAttribute("aria-label", "소리 다시 듣기");
+    sp.addEventListener("click", function () { TD.speak(text); });
+    return sp;
+  }
+
+  function buildPrompt(solved) {
+    promptEl.innerHTML = "";
+    if (solved) {
+      var big = document.createElement("button");
+      big.type = "button";
+      big.className = "big-word pop";
+      big.textContent = word;
+      big.addEventListener("click", function () { TD.speak(word); });
+      promptEl.appendChild(big);
+      return;
+    }
+    if (mode === "hear") {
+      /* 소리가 막 꺼진 순간에도 정답 낱말 글자는 드러내지 않는다 (잠시 뒤 시각 유형으로 재시작) */
+      if (TD.settings.soundOn) promptEl.appendChild(speakerBtn(word));
+      return;
+    }
+    /* find: 낱말을 글자 타일로 나눠 보여 주고 받침 있는 글자를 누르게 한다 */
+    word.split("").forEach(function (ch) {
+      var t = document.createElement("button");
+      t.type = "button";
+      t.className = "syl-tile";
+      t.textContent = ch;
+      t.addEventListener("click", function () { tapSyllable(ch, t); });
+      promptEl.appendChild(t);
+    });
+    if (TD.settings.soundOn) promptEl.appendChild(speakerBtn(word));
+  }
+
+  function showHearChoices() {
+    var others = TD.shuffle(WORDS.filter(function (w) { return w !== word; })).slice(0, 2);
+    var list = others.concat([word]);
+    var positions = [0, 1, 2].filter(function (p) { return p !== lastPos; });
+    var pos = positions[TD.randInt(0, positions.length - 1)];
+    lastPos = pos;
+    list.splice(2, 1);
+    list.splice(pos, 0, word);
+    choicesEl.innerHTML = "";
+    list.forEach(function (value) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.textContent = value;
+      btn.addEventListener("click", function () { chooseWord(value, btn); });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function finish(foundCh) {
+    phase = "done";
+    hideHint();
+    stars++;
+    starsEl.textContent = "⭐ " + stars;
+    if (mode === "find" && foundCh) {
+      /* 찾은 글자를 초록으로 한 번 튀게 보여 준 뒤 완성 낱말로 바꾼다 */
+      setTimeout(function () { if (phase === "done") buildPrompt(true); }, 900);
+    } else {
+      buildPrompt(true);
+    }
+    stampEl.classList.remove("show"); void stampEl.offsetWidth;
+    stampEl.classList.add("show");
+    msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " " + word + "예요!";
+    TD.playSound("correct");
+    /* 짧은 정답 효과음이 끝난 뒤 낱말 소리를 한 번만 들려준다 */
+    setTimeout(function () { TD.speak(word); }, 650);
+    TD.addRecord({
+      activity: "받침 낱말",
+      range: word + " · " + (mode === "hear" ? "소리 듣고 고르기" : "받침 글자 찾기"),
+      total: 1,
+      firstTryCorrect: retries === 0 ? 1 : 0,
+      retries: retries,
+      completed: 1
+    });
+    choicesEl.classList.add("hide");
+    nextBtn.classList.add("show");
+  }
+
+  function wrong(btn, hint) {
+    retries++;
+    showHint(hint);
+    TD.playSound("wrong");
+    btn.classList.remove("wiggle"); void btn.offsetWidth;
+    btn.classList.add("wiggle");
+  }
+
+  function chooseWord(value, btn) {
+    if (phase !== "ask") return;
+    if (value !== word) {
+      TD.speak(value);   /* 오답 피드백으로만 읽어 준다 (정답 때는 효과음 뒤에 한 번만) */
+      wrong(btn, "다시 들어봐요 🔍 🔊를 눌러 소리를 들어봐요");
+      return;
+    }
+    btn.classList.add("correct");
+    finish();
+  }
+
+  function tapSyllable(ch, btn) {
+    if (phase !== "ask") return;
+    if (!hasBatchim(ch)) {
+      speakSyllable(ch);
+      wrong(btn, "다시 봐봐요 🔍 받침은 글자 아래에 붙어 있어요");
+      return;
+    }
+    btn.classList.add("found", "pop");
+    finish(ch);
+  }
+
+  function newProblem() {
+    TD.stopSpeak();
+    turn++;
+    /* 소리 꺼짐: 듣기 문제 대신 받침 글자 찾기(시각 유형)로 자동 전환 */
+    mode = (turn % 2 === 1 && TD.settings.soundOn) ? "hear" : "find";
+    pickWord(mode === "hear" ? WORDS : FIND_WORDS);
+    phase = "ask";
+    retries = 0;
+    hideHint();
+    stampEl.classList.remove("show");
+    nextBtn.classList.remove("show");
+    buildPrompt(false);
+    if (mode === "hear") {
+      choicesEl.classList.remove("hide");
+      showHearChoices();
+      msgEl.textContent = "소리를 듣고 낱말을 골라봐요 🔊";
+      setTimeout(function () { TD.speak(word); }, 350);
+    } else {
+      choicesEl.classList.add("hide");
+      msgEl.textContent = "'" + word + "'에서 받침이 있는 글자를 눌러봐요";
+    }
+  }
+
+  /* 소리 켜기/끄기 변경 감지: 듣기↔찾기 유형을 다시 골라 문제를 새로 낸다 */
+  var lastSoundOn = TD.settings.soundOn;
+  function syncSoundMode() {
+    if (TD.settings.soundOn === lastSoundOn) return;
+    lastSoundOn = TD.settings.soundOn;
+    lastWord = "";
+    recentWords = [];
+    newProblem();
+  }
+  document.addEventListener("click", function () { setTimeout(syncSoundMode, 0); });
+
+  nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
+  TD.init({ onSettingsChanged: function () { lastSoundOn = TD.settings.soundOn; lastWord = ""; recentWords = []; newProblem(); } });
+  newProblem();
+})();
+</script>
+</body>
+</html>

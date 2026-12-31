@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../shared/style.css">
 <style>
   .grid {
-    flex: 1; display: grid; grid-template-columns: repeat(2, 1fr);
+    flex: 1; display: grid; grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(2, 1fr); gap: 2.2cqw; margin-top: 2cqw; min-height: 0;
   }
   .unit { min-height: 0; }
@@ -23,6 +23,14 @@
   .k2 { background: linear-gradient(180deg, #fff3d6, #ffe3a3); }
   .k3 { background: linear-gradient(180deg, #e2f5d8, #bfe8ae); }
   .k4 { background: linear-gradient(180deg, #d8f0f5, #a8dcea); }
+  .k5 { background: linear-gradient(180deg, #f2ecfe, #d3c6f5); }
+  .k6 { background: linear-gradient(180deg, #ffeaf5, #ffc1de); }
+  /* 카드 라벨: 단어 중간 줄바꿈 금지 (수학 메뉴와 같은 규칙) */
+  .big-card .label {
+    font-size: max(30px, 3.15cqw); font-weight: 800;
+    word-break: keep-all; overflow-wrap: normal;
+    line-height: 1.16; padding: 0 1cqw; text-align: center;
+  }
   #msg { margin-top: 1.6cqw; }
 </style>
 </head>
@@ -55,8 +63,20 @@
         <span class="label">낱말 놀이</span>
         <span class="sub">나무 · 바다 · 우유</span>
       </a>
-      <a class="big-card unit k4" href="sentence.html">
+      <a class="big-card unit k4" href="batchim.html">
         <span class="num">4</span>
+        <span class="icon" aria-hidden="true">가+ㅁ=감</span>
+        <span class="label">받침 글자</span>
+        <span class="sub">받침 붙여 글자 만들기</span>
+      </a>
+      <a class="big-card unit k5" href="batchim-word.html">
+        <span class="num">5</span>
+        <span class="icon" aria-hidden="true">🏫</span>
+        <span class="label">받침 낱말</span>
+        <span class="sub">학교 · 친구 · 가방</span>
+      </a>
+      <a class="big-card unit k6" href="sentence.html">
+        <span class="num">6</span>
         <span class="icon" aria-hidden="true">📖</span>
         <span class="label">문장 읽기</span>
         <span class="sub">짧은 문장 소리 내어 읽기</span>
@@ -65,7 +85,7 @@
     <div class="msg" id="msg">하고 싶은 놀이를 골라봐요</div>
   </main>
 </div>
-<script src="../shared/app.js?v=20261231d"></script>
+<script src="../shared/app.js?v=20261231c"></script>
 <script>
   TD.init();
 </script>
