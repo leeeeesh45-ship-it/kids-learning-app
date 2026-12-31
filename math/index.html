@@ -7,25 +7,25 @@
 <link rel="stylesheet" href="../shared/style.css">
 <style>
   .grid {
-    flex: 1; display: grid; grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(2, 1fr); gap: 2.2cqw; margin-top: 2cqw; min-height: 0;
+    flex: 1; display: grid; grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(3, 1fr); gap: 1.6cqw; margin-top: 2cqw; min-height: 0;
   }
   .unit { min-height: 0; }
   .unit .num {
     position: absolute; top: 1cqw; left: 1.4cqw;
-    width: max(52px, 4.2cqw); height: max(52px, 4.2cqw); border-radius: 50%;
+    width: max(44px, 3.4cqw); height: max(44px, 3.4cqw); border-radius: 50%;
     background: #fffdf6; border: max(3px, .25cqw) solid #ffffff;
     box-shadow: 0 .3cqw 0 rgba(90,70,50,.14), 0 .5cqw 1cqw rgba(40,65,75,.16);
     display: flex; align-items: center; justify-content: center;
-    font-size: max(28px, 2.6cqw); font-weight: 900;
+    font-size: max(24px, 2.2cqw); font-weight: 900;
   }
   .unit img {
-    height: max(56px, 6.4cqw); width: auto; object-fit: contain;
+    height: max(44px, 4.6cqw); width: auto; object-fit: contain;
     filter: drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .3cqw .35cqw rgba(55,40,30,.22));
   }
   /* 카드 라벨: 단어 중간 줄바꿈 금지 + 모든 카드 좌우 여백 확보 */
   .big-card .label {
-    font-size: max(30px, 3.15cqw); font-weight: 800;
+    font-size: max(24px, 2.35cqw); font-weight: 800;
     word-break: keep-all; overflow-wrap: normal;
     line-height: 1.16; padding: 0 1cqw; text-align: center;
   }
@@ -36,8 +36,16 @@
   .u4 { background: linear-gradient(180deg, #fffdf6 0%, #e6f7fc 34%, #b3e3ef 100%); }
   .u5 { background: linear-gradient(180deg, #fffdf6 0%, #f2ecfe 34%, #d3c6f5 100%); }
   .u6 { background: linear-gradient(180deg, #fffdf6 0%, #ffeaf5 34%, #ffc1de 100%); }
-  #msg { margin-top: 1.6cqw; }
-  .trace-link { margin-top: 1.6cqw; min-height: max(72px, 6.4cqw); flex-direction: row; gap: 1.6cqw; background: linear-gradient(180deg, #fffdf6, #ffe9f2); }
+  .u7 { background: linear-gradient(180deg, #fffdf6 0%, #e8f7e4 34%, #a9dfa0 100%); }
+  .u8 { background: linear-gradient(180deg, #fffdf6 0%, #e2f2ff 34%, #a5d3f7 100%); }
+  .u9 { background: linear-gradient(180deg, #fffdf6 0%, #fff0d9 34%, #ffd08a 100%); }
+  .u10 { background: linear-gradient(180deg, #fffdf6 0%, #ffe4ec 34%, #ffb3c8 100%); }
+  .u11 { background: linear-gradient(180deg, #fffdf6 0%, #e6f7fc 34%, #93d6e8 100%); }
+  .u12 { background: linear-gradient(180deg, #fffdf6 0%, #f3e8ff 34%, #c9a8f5 100%); }
+  .u13 { background: linear-gradient(180deg, #fffdf6 0%, #ffe9e0 34%, #ffb59d 100%); }
+  .unit .icon { font-size: max(36px, 3.8cqw); }
+  #msg { margin-top: 1.2cqw; }
+  .trace-link { margin-top: 1.2cqw; min-height: max(56px, 5cqw); flex-direction: row; gap: 1.6cqw; background: linear-gradient(180deg, #fffdf6, #ffe9f2); }
   .trace-link .label { font-size: max(28px, 2.8cqw); }
 </style>
 </head>
@@ -82,12 +90,47 @@
         <span class="icon" aria-hidden="true">🤝</span>
         <span class="label">10이 되는 더하기</span>
       </a>
+      <a class="big-card unit u7" href="bundle10.html">
+        <span class="num">7</span>
+        <span class="icon" aria-hidden="true">🧺</span>
+        <span class="label">10씩 묶고<br>낱개 세기</span>
+      </a>
+      <a class="big-card unit u8" href="tens.html">
+        <span class="num">8</span>
+        <span class="icon" aria-hidden="true">🔟</span>
+        <span class="label">몇십과<br>10의 보수</span>
+      </a>
+      <a class="big-card unit u9" href="carry1.html">
+        <span class="num">9</span>
+        <span class="icon" aria-hidden="true">➕</span>
+        <span class="label">받아올림<br>한 자리 더하기</span>
+      </a>
+      <a class="big-card unit u10" href="borrow1.html">
+        <span class="num">10</span>
+        <span class="icon" aria-hidden="true">➖</span>
+        <span class="label">받아내림<br>십몇 빼기</span>
+      </a>
+      <a class="big-card unit u11" href="vertical1.html">
+        <span class="num">11</span>
+        <span class="icon" aria-hidden="true">🧮</span>
+        <span class="label">두 자리 수<br>세로셈</span>
+      </a>
+      <a class="big-card unit u12" href="vertical-carry.html">
+        <span class="num">12</span>
+        <span class="icon" aria-hidden="true">⬆️</span>
+        <span class="label">받아올림<br>두 자리 덧셈</span>
+      </a>
+      <a class="big-card unit u13" href="vertical-borrow.html">
+        <span class="num">13</span>
+        <span class="icon" aria-hidden="true">⬇️</span>
+        <span class="label">받아내림<br>두 자리 뺄셈</span>
+      </a>
     </nav>
     <a class="big-card trace-link" href="../korean/trace.html"><span class="label">✏️ 점선 따라쓰기 — 숫자·글자</span></a>
     <div class="msg" id="msg">하고 싶은 놀이를 골라봐요</div>
   </main>
 </div>
-<script src="../shared/strawberry.js"></script>
+<script src="../shared/strawberry.js?v=20261231g"></script>
 <script src="../shared/app.js?v=20261231g"></script>
 <script>
   TD.init();

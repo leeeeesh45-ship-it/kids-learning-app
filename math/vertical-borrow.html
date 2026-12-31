@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>받아내림 두 자리 뺄셈 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .stars{font-size:max(24px,2.2cqw);font-weight:900;white-space:nowrap;background:#fffdf6;border:max(3px,.3cqw) solid #fff;border-radius:999px;padding:.5cqw 1.6cqw;box-shadow:0 .45cqw 0 rgba(90,70,50,.14),0 .8cqw 1.8cqw rgba(40,65,75,.16)}
+  .tog{min-height:max(56px,4.2cqw);padding:.4cqw 1.4cqw;font-size:max(20px,1.8cqw);font-weight:900;white-space:nowrap}
+  .tog[aria-pressed="false"]{background:#e9dcc2;color:#7a6448}
+  .play{flex:1;display:flex;flex-direction:column;gap:1.2cqw;margin-top:1.2cqw;min-height:0}
+  .board{position:relative;flex:1;min-height:0;background:#fffdf6;border:max(4px,.5cqw) solid #fff;border-radius:3cqw;box-shadow:0 .45cqw 0 rgba(90,70,50,.14),0 .8cqw 1.8cqw rgba(40,65,75,.16),inset 0 0 0 .5cqw #fdf0d5;padding:1.4cqw 2cqw;display:flex;flex-direction:column;gap:1cqw}
+  .board .stamp{right:2cqw;top:1cqw}
+  .visual{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:2cqw;flex-wrap:wrap}
+  .visual.hide{display:none}
+  .model{display:flex;align-items:flex-end;gap:1cqw;background:#fff8ea;border:max(3px,.35cqw) solid #fff;border-radius:2.4cqw;padding:1.2cqw 1.6cqw;box-shadow:0 .4cqw 0 rgba(90,70,50,.12),0 .7cqw 1.4cqw rgba(40,65,75,.14);min-height:max(120px,13cqw)}
+  .model .cap{font-size:max(22px,2cqw);font-weight:900;color:#8a6418;align-self:center}
+  .bars{display:flex;gap:.55cqw;align-items:flex-end}
+  .bar{width:max(22px,2.1cqw);height:max(96px,10cqw);border-radius:.8cqw;border:max(3px,.3cqw) solid #fff;box-shadow:0 .3cqw .7cqw rgba(40,65,75,.18);
+    background:repeating-linear-gradient(180deg,#57b974 0 9%,#fffdf6 9% 10%,#57b974 10% 19%,#fffdf6 19% 20%,#57b974 20% 29%,#fffdf6 29% 30%,#57b974 30% 39%,#fffdf6 39% 40%,#57b974 40% 49%,#fffdf6 49% 50%,#57b974 50% 59%,#fffdf6 59% 60%,#57b974 60% 69%,#fffdf6 69% 70%,#57b974 70% 79%,#fffdf6 79% 80%,#57b974 80% 89%,#fffdf6 89% 90%,#57b974 90% 100%)}
+  .ones{display:grid;grid-template-columns:repeat(5,auto);gap:.55cqw;align-content:end}
+  .one{width:max(26px,2.5cqw);height:max(26px,2.5cqw);border-radius:50%;background:#ff8fab;border:max(3px,.3cqw) solid #fff;box-shadow:0 .25cqw .6cqw rgba(40,65,75,.2)}
+  .one.blue{background:#6ab4f5}.one.ghost{opacity:.25;filter:grayscale(1)}
+  .op-sign{font-size:max(56px,5.6cqw);font-weight:900;color:#d4761f;line-height:1}
+  .equation{display:flex;align-items:center;justify-content:center;gap:1.4cqw;min-height:max(84px,8cqw);flex-wrap:wrap}
+  .eq-num{min-width:max(76px,7.6cqw);min-height:max(76px,7.6cqw);display:flex;align-items:center;justify-content:center;background:#fffdf6;border:max(3px,.35cqw) solid #fff;border-radius:2cqw;font-size:max(50px,5.2cqw);font-weight:900;color:#5d3d1e;box-shadow:0 .4cqw 0 rgba(90,70,50,.14),0 .7cqw 1.5cqw rgba(40,65,75,.16);padding:0 1cqw}
+  .eq-op{font-size:max(48px,4.8cqw);font-weight:900;color:#d4761f;line-height:1}
+  .eq-answer{background:#fff3d6;border:max(3px,.4cqw) dashed #e0a458;color:#a36a1c}
+  .eq-answer.solved{background:#c8e9cf;border:max(3px,.4cqw) solid #3f9e62;color:#1f6e3a}
+  .eq-note{font-size:max(30px,3cqw);font-weight:900;color:#2e6db4}
+  /* 세로셈: 십의 자리(파랑)·일의 자리(장미) 배경색 고정 */
+  .vert{display:grid;grid-template-columns:max(64px,6cqw) repeat(2,max(92px,9.2cqw));gap:.7cqw;align-items:center;justify-content:center}
+  .vcell{min-height:max(72px,7.4cqw);display:flex;align-items:center;justify-content:center;border:max(3px,.35cqw) solid #fff;border-radius:1.8cqw;font-size:max(56px,5.8cqw);font-weight:900;color:#5d3d1e;box-shadow:0 .35cqw 0 rgba(90,70,50,.12),0 .6cqw 1.2cqw rgba(40,65,75,.14);position:relative}
+  .vcell.tens{background:#d9ecff}.vcell.ones{background:#ffd9e3}
+  .vcell.op{background:transparent;border:none;box-shadow:none;color:#d4761f}
+  .vcell.ans{background:#fff3d6;border-style:dashed;border-color:#e0a458;color:#a36a1c}
+  .vcell.ans.tens{background:#e8f3ff}.vcell.ans.ones{background:#ffeef3}
+  .vcell.active{outline:.55cqw solid #2e9a64;outline-offset:.15cqw}
+  .vcell.locked{opacity:.45}
+  .vcell.solved{background:#c8e9cf;border-style:solid;border-color:#3f9e62;color:#1f6e3a}
+  .vline{grid-column:1/4;border-top:max(5px,.55cqw) solid #5d3d1e;border-radius:999px;margin:.2cqw 0}
+  .aux{min-height:max(52px,4.6cqw);font-size:max(26px,2.5cqw);font-weight:900;display:flex;align-items:center;justify-content:center;border-radius:1.4cqw;border:max(3px,.3cqw) dashed #e0a458;background:#fff8ea;color:#a36a1c;cursor:pointer;font-family:inherit;padding:0 .6cqw}
+  .aux.done{background:#c8e9cf;border-style:solid;border-color:#3f9e62;color:#1f6e3a}
+  .aux.hide{visibility:hidden}
+  .slash{position:absolute;inset:0;pointer-events:none}
+  .slash::after{content:"";position:absolute;left:8%;right:8%;top:50%;border-top:max(5px,.55cqw) solid #c0392b;transform:rotate(-32deg);border-radius:999px}
+  .minus-one{position:absolute;top:-1.6cqw;right:-1.2cqw;background:#c0392b;color:#fff;border:max(3px,.3cqw) solid #fff;border-radius:999px;font-size:max(24px,2.3cqw);font-weight:900;padding:.1cqw 1cqw;z-index:2}
+  .action-row{min-height:max(84px,8.2cqw);display:flex;align-items:center;justify-content:center;gap:1.4cqw}
+  .choices{display:flex;gap:1.2cqw;justify-content:center}
+  .choices.hide{display:none}
+  .choice{flex:0 0 15.4cqw;min-height:max(84px,8.2cqw);border-radius:2.2cqw;cursor:pointer;border:max(4px,.4cqw) solid #fff;font-family:inherit;font-size:max(46px,4.8cqw);font-weight:900;color:#5d3d1e;box-shadow:0 .45cqw 0 rgba(90,70,50,.14),0 .8cqw 1.8cqw rgba(40,65,75,.16)}
+  .choice:nth-child(1){background:#ffd9e3}.choice:nth-child(2){background:#fff3d6}.choice:nth-child(3){background:#d8f0d0}.choice:nth-child(4){background:#d9ecff}.choice:nth-child(5){background:#efe0ff}
+  .choice.correct{outline:.6cqw solid #2e9a64;background:#c8e6c9}
+  .next-btn{display:none;min-width:36cqw;min-height:max(80px,7.2cqw);border-radius:999px;cursor:pointer;border:max(4px,.4cqw) solid #fff;background:linear-gradient(180deg,#57b974,#358f56);color:#fff;font-family:inherit;font-size:max(34px,3.2cqw);font-weight:900;box-shadow:0 .45cqw 0 rgba(45,110,60,.28),0 .8cqw 1.8cqw rgba(40,65,75,.18)}
+  .next-btn.show{display:block}
+  .board.vert-board{flex-direction:row;flex-wrap:wrap;align-content:flex-start}
+  .board.vert-board .msg{flex:0 0 100%}
+  .board.vert-board .visual{flex:1 1 48%}
+  .board.vert-board .equation{flex:1 1 42%}
+  .big-action{min-height:max(72px,6.4cqw);padding:.4cqw 3cqw;border-radius:999px;cursor:pointer;border:max(4px,.4cqw) solid #fff;background:linear-gradient(180deg,#ffb84d,#f08c1e);color:#fff;font-family:inherit;font-size:max(30px,2.9cqw);font-weight:900;box-shadow:0 .45cqw 0 rgba(160,90,20,.3),0 .8cqw 1.8cqw rgba(40,65,75,.18)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="index.html">◀ 수학 메뉴</a>
+      <span class="title-pill">⬇️ 받아내림 두 자리 뺄셈</span>
+      <span class="spacer"></span>
+      <button type="button" class="pill-btn tog" id="model-toggle" aria-pressed="true">수 모형 ON</button>
+      <button type="button" class="pill-btn tog" id="aux-toggle" aria-pressed="true">보조 칸 ON</button>
+      <span class="stars" id="stars">⭐ 0</span>
+      <span data-sound-slot></span>
+    </div>
+    <div class="play">
+      <section class="board vert-board" aria-label="받아내림 두 자리 뺄셈">
+        <div class="msg" id="msg"></div>
+        <div class="visual" id="visual"></div>
+        <div class="equation" id="equation" aria-label="식"></div>
+        <div class="stamp" id="stamp">✓</div>
+      </section>
+      <div class="action-row">
+        <div class="choices" id="choices" aria-label="숫자 고르기"></div>
+        <button type="button" class="next-btn" id="next">다음 문제 ▶</button>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../shared/strawberry.js?v=20261231g"></script>
+<script src="../shared/app.js?v=20261231g"></script>
+<script>
+window.__UNIT__ = { activity: "받아내림 있는 두 자리 뺄셈 세로셈", make: function(ri,count){var UNIT_TYPES=[function(ri){var t=ri(2,9),o=ri(0,8);return[t*10+o,ri(o+1,9),"sub"];},function(ri){var t=ri(3,9),o=ri(0,8);return[t*10+o,ri(1,t-2)*10+ri(o+1,9),"sub"];},function(ri){var t=ri(3,9);return[t*10,ri(1,t-2)*10+ri(1,9),"sub"];}];return (function(ri,count){
+  var type=count%UNIT_TYPES.length, a,b,op;
+  var gen=UNIT_TYPES[type](ri); a=gen[0]; b=gen[1]; op=gen[2];
+  var ans=op==="add"?a+b:a-b;
+  var carry=op==="add"&&(a%10)+(b%10)>=10;
+  var borrow=op==="sub"&&(a%10)<(b%10);
+  return {key:"v"+type+":"+a+op+b,vertical:true,a:a,b:b,op:op,answer:ans,
+    onesAnswer:ans%10,tensAnswer:Math.floor(ans/10),carry:carry,borrow:borrow,
+    prompt:"세로셈이에요. 일의 자리(장미색)부터 계산해요",
+    explain:a+(op==="add"?"＋":"−")+b+"="+ans+"이에요!",
+    hint:"일의 자리부터 차근차근 계산해봐요 🔍",range:a+(op==="add"?"+":"-")+b,
+    visual:function(model){return model(a)+'<div class="op-sign">'+(op==="add"?"＋":"−")+'</div>'+model(b);}};
+})(ri,count);} };
+</script>
+<script>
+(function(){
+"use strict";
+var UNIT = window.__UNIT__;
+var msgEl=document.getElementById("msg"), visualEl=document.getElementById("visual"),
+    equationEl=document.getElementById("equation"), choicesEl=document.getElementById("choices"),
+    nextBtn=document.getElementById("next"), starsEl=document.getElementById("stars"),
+    stampEl=document.getElementById("stamp"), modelToggle=document.getElementById("model-toggle"),
+    auxToggle=document.getElementById("aux-toggle");
+var PRAISE=["잘했어요! 🎉","맞았어요! ⭐","대단해요! 👏"];
+var stars=0, retries=0, prob=null, step=0, lastKey="", count=0, auxDone=false, solvedDigits={};
+function ri(a,b){return TD.randInt(a,b);}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+/* 보기 5개: 정답 포함, 중복 없음, 위치 무작위, 범위 안 */
+function five(answer,lo,hi){
+  var pool=[];for(var n=lo;n<=hi;n++)if(n!==answer)pool.push(n);
+  pool=shuffle(pool).slice(0,4);pool.push(answer);return shuffle(pool);
+}
+function modelOn(){return TD.settings.showStickers!==false;}
+function auxOn(){return !auxToggle||auxToggle.getAttribute("aria-pressed")==="true";}
+/* 수 모형: 10묶음 막대 + 낱개 */
+function modelHTML(n,cap,ghostOnes){
+  var t=Math.floor(n/10),o=n%10,h='<div class="model">';
+  if(cap)h+='<span class="cap">'+cap+'</span>';
+  h+='<div class="bars">';for(var i=0;i<t;i++)h+='<div class="bar"></div>';h+='</div>';
+  h+='<div class="ones">';
+  for(var j=0;j<o;j++)h+='<div class="one'+(ghostOnes&&j>=o-ghostOnes?' ghost':'')+'"></div>';
+  return h+'</div></div>';
+}
+function dotsHTML(n,cls){var h='<div class="model"><div class="ones">';for(var i=0;i<n;i++)h+='<div class="one '+(cls||"")+'"></div>';return h+'</div></div>';}
+function eqHTML(parts,solved){
+  return parts.map(function(p){
+    if(p==="?"||p==="□")return '<div class="eq-num eq-answer'+(solved?' solved':'')+'">'+(solved?prob.answer:p)+'</div>';
+    if(/^[+\-−=<>]$/.test(p))return '<div class="eq-op">'+p+'</div>';
+    if(typeof p==="string"&&p.length>3)return '<div class="eq-note">'+p+'</div>';
+    return '<div class="eq-num">'+p+'</div>';
+  }).join("");
+}
+function vertHTML(){
+  var a=prob.a,b=prob.b,op=prob.op;
+  var at=Math.floor(a/10),ao=a%10,bt=Math.floor(b/10),bo=b%10;
+  var showAux=auxOn()&&(prob.carry||prob.borrow);
+  var auxTens="",auxOnes="";
+  if(prob.carry)auxTens='<button type="button" class="aux'+(auxDone?' done':'')+(showAux?'':' hide')+'" id="aux-cell">'+(auxDone?'+1':'올림 칸')+'</button>';
+  if(prob.borrow){
+    auxTens='<div class="aux'+(auxDone?' done':'')+(showAux?'':' hide')+'">'+(auxDone?'-1':'')+'</div>';
+    auxOnes='<button type="button" class="aux'+(auxDone?' done':'')+(showAux?'':' hide')+'" id="aux-cell">'+(auxDone?'10':'빌려오기')+'</button>';
+  }
+  function ansCell(place){
+    var done=solvedDigits[place]!==undefined;
+    var active=(step===0&&place==="ones")||(step===2&&place==="tens");
+    var locked=(step===0&&place==="tens");
+    return '<div class="vcell ans '+place+(done?' solved':'')+(active?' active':'')+(locked?' locked':'')+'">'+(done?solvedDigits[place]:'?')+'</div>';
+  }
+  var slash=(prob.borrow&&auxDone&&auxOn())?'<span class="slash"></span><span class="minus-one">-1</span>':'';
+  return '<div class="vert">'
+    +'<div></div>'+(auxTens||'<div></div>')+(auxOnes||'<div></div>')
+    +'<div></div><div class="vcell tens">'+at+slash+'</div><div class="vcell ones">'+ao+'</div>'
+    +'<div class="vcell op">'+(op==="add"?'＋':'−')+'</div><div class="vcell tens">'+(bt||'')+'</div><div class="vcell ones">'+bo+'</div>'
+    +'<div class="vline"></div>'
+    +'<div></div>'+ansCell("tens")+ansCell("ones")
+    +'</div>';
+}
+function render(solved){
+  visualEl.innerHTML=prob.visual?prob.visual(modelHTML,dotsHTML):"";
+  visualEl.classList.toggle("hide",!modelOn()||!prob.visual);
+  if(prob.vertical){equationEl.innerHTML=vertHTML();bindAux();}
+  else equationEl.innerHTML=eqHTML(prob.eq,solved);
+}
+function bindAux(){
+  var cell=document.getElementById("aux-cell");
+  if(cell)cell.addEventListener("click",function(){
+    if(step!==1||auxDone)return;
+    auxDone=true;TD.playSound("correct");step=2;
+    msgEl.textContent=prob.carry?"올림 +1을 적었어요. 이제 십의 자리를 계산해요":"십의 자리에서 1을 빌려왔어요. 이제 십의 자리를 계산해요";
+    render(false);showChoices();
+  });
+}
+function currentAnswer(){
+  if(!prob.vertical)return prob.answer;
+  return step===0?prob.onesAnswer:prob.tensAnswer;
+}
+function showChoices(){
+  choicesEl.innerHTML="";choicesEl.classList.remove("hide");
+  if(prob.needAction&&!prob.actionDone){choicesEl.classList.add("hide");return;}
+  if(prob.vertical&&step===1){choicesEl.classList.add("hide");return;}
+  var ans=currentAnswer();
+  var lo=prob.vertical?0:(prob.lo!==undefined?prob.lo:0);
+  var hi=prob.vertical?9:(prob.hi!==undefined?prob.hi:99);
+  five(ans,lo,hi).forEach(function(v){
+    var btn=document.createElement("button");btn.type="button";btn.className="choice";btn.textContent=String(v);
+    btn.addEventListener("click",function(){choose(v,btn);});
+    choicesEl.appendChild(btn);
+  });
+}
+function finish(){
+  stars++;starsEl.textContent="⭐ "+stars;
+  stampEl.classList.remove("show");void stampEl.offsetWidth;stampEl.classList.add("show");
+  msgEl.textContent=PRAISE[ri(0,PRAISE.length-1)]+" "+prob.explain;
+  TD.playSound("correct");
+  TD.addRecord({activity:UNIT.activity,range:prob.range||"",total:1,firstTryCorrect:retries===0?1:0,retries:retries,completed:1});
+  choicesEl.classList.add("hide");nextBtn.classList.add("show");
+  render(true);
+}
+function choose(v,btn){
+  var ans=currentAnswer();
+  if(v!==ans){
+    retries++;TD.playSound("wrong");
+    msgEl.textContent=prob.hint||"다시 생각해봐요 🔍";
+    btn.classList.remove("wiggle");void btn.offsetWidth;btn.classList.add("wiggle");
+    return;
+  }
+  btn.classList.add("correct");TD.playSound("tap");
+  if(!prob.vertical){finish();return;}
+  if(step===0){
+    solvedDigits.ones=v;
+    if((prob.carry||prob.borrow)&&auxOn()){
+      step=1;render(false);showChoices();
+      msgEl.textContent=prob.carry?"일의 자리 합이 10이 넘어요. 십의 자리 위 올림 칸을 눌러 +1을 적어요":"일의 자리가 모자라요. 빌려오기 칸을 눌러요";
+    }else{
+      if(prob.carry||prob.borrow)auxDone=true;
+      step=2;render(false);showChoices();
+      msgEl.textContent="이제 십의 자리를 계산해요";
+    }
+    return;
+  }
+  solvedDigits.tens=v;finish();
+}
+function newProblem(){
+  var guard=0;
+  do{prob=UNIT.make(ri,count);}while(prob.key===lastKey&&guard++<20);
+  lastKey=prob.key;count++;
+  step=0;retries=0;auxDone=false;solvedDigits={};
+  stampEl.classList.remove("show");nextBtn.classList.remove("show");
+  msgEl.textContent=prob.prompt;
+  render(false);showChoices();
+  if(prob.needAction&&!prob.actionDone){
+    var b=document.createElement("button");b.type="button";b.className="big-action";b.textContent=prob.actionLabel;
+    b.addEventListener("click",function(){
+      prob.actionDone=true;TD.playSound("correct");
+      if(prob.afterAction)prob.afterAction();
+      msgEl.textContent=prob.promptAfter||prob.prompt;
+      render(false);showChoices();
+    });
+    visualEl.appendChild(b);
+  }
+}
+nextBtn.addEventListener("click",function(){TD.playSound("tap");newProblem();});
+modelToggle.addEventListener("click",function(){
+  TD.settings.showStickers=!modelOn();TD.saveSettings();TD.playSound("tap");
+  modelToggle.textContent=modelOn()?"수 모형 ON":"수 모형 OFF";
+  modelToggle.setAttribute("aria-pressed",modelOn()?"true":"false");
+  render(false);
+});
+if(auxToggle)auxToggle.addEventListener("click",function(){
+  var on=auxToggle.getAttribute("aria-pressed")==="true";
+  auxToggle.setAttribute("aria-pressed",on?"false":"true");
+  auxToggle.textContent=on?"보조 칸 OFF":"보조 칸 ON";
+  TD.playSound("tap");
+  if(step===1&&!on){auxDone=true;step=2;msgEl.textContent="이제 십의 자리를 계산해요";showChoices();}
+  render(false);
+});
+modelToggle.textContent=modelOn()?"수 모형 ON":"수 모형 OFF";
+modelToggle.setAttribute("aria-pressed",modelOn()?"true":"false");
+TD.init({onSettingsChanged:function(){lastKey="";newProblem();}});
+newProblem();
+})();
+</script>
+</body>
+</html>

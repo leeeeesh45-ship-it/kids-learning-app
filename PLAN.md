@@ -68,7 +68,7 @@
 - **DESIGN LOCK 유지** — `index.html`(쿼리만), `assets/todaktodak-*.png`, `assets/paper-*.png`, `shared/style.css`, `math/*`(쿼리만) 변경 없음.
 
 ## 다음 할 일 (1줄)
-갤럭시탭 4대 설정·실기기 확인 (수학 6단원·국어 6단원·점선 따라쓰기 완료)
+갤럭시탭 4대 설정·실기기 확인 (수학 13단원·국어 6단원·점선 따라쓰기 완료, 수학 7~13단원 라이브 QA는 노랑이)
 
 ## 체크리스트
 
@@ -103,6 +103,16 @@
 - [x] 5단원: 10 이하 더하기 · 빼기 (더하기/빼기/혼합 선택, 더하기 합 10 이하, 빼기 10 이하의 수에서 빼기 & `0` 허용)
 - [x] 6단원: 10이 되는 더하기 (보수, 1~9 대상, 텐프레임 토글 연계)
 
+### 3-2단계: 수학 7~13단원 제작 (100 미만 두 자리 수·세로셈 확장, 2027-01-01)
+- [x] 7단원: 10씩 묶고 낱개 세기 (`math/bundle10.html`, 11~99, 낱개 10개 묶기 터치, 십의 자리·일의 자리 구분)
+- [x] 8단원: 몇십과 10의 보수 (`math/tens.html`, 몇십 순서·크기 비교·`10+□`·몇십+한 자리·10이 되는 두 수)
+- [x] 9단원: 받아올림 (한 자리)+(한 자리) (`math/carry1.html`, 합 11~18, 10 만들어 더하기)
+- [x] 10단원: 받아내림 (십몇)-(한 자리) (`math/borrow1.html`, 피감수 11~18, 10에서 빌려 빼기 + 세로셈 자리 칸 맛보기)
+- [x] 11단원: 받아올림·내림 없는 두 자리 수 세로셈 (`math/vertical1.html`, 몇십±몇십·(두 자리)±(한 자리)·(두 자리)±(두 자리))
+- [x] 12단원: 받아올림 있는 두 자리 수 덧셈 세로셈 (`math/vertical-carry.html`, (두 자리)+(한 자리)→(두 자리)+(두 자리), 합 ≤99, 올림 칸 `+1` 터치)
+- [x] 13단원: 받아내림 있는 두 자리 수 뺄셈 세로셈 (`math/vertical-borrow.html`, (두 자리)-(한 자리)→(두 자리)-(두 자리)→일의 자리 0인 빼기, 빌려오기 사선·`-1`·`10` 표시)
+- [x] 공통: 객관식 숫자 타일 5개(정답 위치 무작위), 수 모형(10묶음 막대+낱개) ON/OFF 토글, 세로셈 십의 자리·일의 자리 배경색 고정·일의 자리 먼저 활성화 잠금·올림/빌림 보조 칸 ON/OFF, 덧셈 합 ≤99·뺄셈 결과 0~99, 스크립트 쿼리 `?v=20261231g` 유지, DESIGN LOCK·수학 1~6단원·국어·음성 파일 변경 없음
+
 ### 4단계: 배포 및 현장 적용
 - [x] GitHub Pages 등 정적 웹 호스팅 업로드 (kids-learning-app 공개 전환 + Pages 배포, 2026-12-30)
 - [ ] 갤럭시탭 A11+ 4대 브라우저 1개 고정 + 홈 화면 바로가기 추가 + OS 자동회전 잠금
@@ -136,3 +146,4 @@
 
 - 2026-12-31i(모음 분할·받침 대표음·?v=20261231f): 모음 21개를 자연 원본 낭독 분할본으로 교체 — 기본모음 10개는 `tts-tmp/vowel-split-kore-v2` 검증본(volumedetect −13.7~−20.1 dB), 이중모음 11개(`애·얘·에·예·와·왜·외·워·웨·위·의`)는 `downloads/vowel-voices-20261231/diphthongs11-kore.mp3`의 11개 유성 구간(10ms 홉·20ms 창 RMS > −45 dB)을 `atrim=start=onset-0.05:end=offset+0.12,asetpts=PTS-STARTPTS`+`afade` in 0.015/out dur−0.06:0.06 → 64k/24kHz/mono로 분할(`work/vowel_split_f.py`, 11개 전수 volumedetect −15.0~−20.1 dB, 미리듣기 `downloads/audio-check-20261231/diphthongs-11-fixed-preview.mp3`). 받침 대표음 7종 `tts-tmp/batchim-coda/norm-*.mp3` 6개(`윽·은·읃·을·음·읍`) 추가(`응`은 2026-12-31e 기존) → `korean/batchim.html` `FINAL_SOUNDS` = ㄱ→윽·ㄴ→은·ㄷ→읃·ㄹ→을·ㅁ→음·ㅂ→읍·ㅅ·ㅊ→읃·ㅇ→응. ① MP3 566→**572개**(4,036,624바이트 약 3.85MB, 총 454.1초, 기존 545개 바이트 동일) ② `audio-map.js` 673→**679키**(항목 572 + 별칭 107, `batchim-coda` 6, `TD_AUDIO_VERSION="20261231f"`) ③ 모든 HTML `?v=20261231f`(23개 태그, 내용 변경은 `batchim.html`뿐) · `shared/app.js` 폴백 `20261231f` ④ `work/kor_content.py`(`BATCHIM_CODA`·`BATCHIM_FINAL_SOUNDS`)·`kor_tts_gen.py`·`kor_audio_map.py`·`kor_validate.py` 갱신 **ERRORS: 0** ⑤ DESIGN LOCK 파일 변경 없음.
 - 2026-12-31j(받침 대표음 7개 v2·?v=20261231g): 받침 대표음 7종(`윽·은·읃·을·음·읍·응`)을 검증 완료된 자연 원본 분할본 `tts-tmp/batchim-coda-v2/<sha1>.mp3` 7개로 교체(volumedetect −13.2~−15.7 dB, 0.30~0.53s 전수 통과: 윽 3,116B·은 4,652B·읃 3,500B·을 4,844B·음 5,036B·읍 3,116B·응 3,692B). ① MP3 572개·679키 유지, 총 4,026,256바이트(약 3.84MB)·452.8초, 바뀐 파일 7개뿐(`tts-tmp/kor-sha1-before-20261231g.json` 대조) ② `TD_AUDIO_VERSION=\"20261231g\"`·`app.js` 폴백 `20261231g`·모든 HTML `?v=20261231g`(23개 태그) ③ `work/kor_content.py`·`kor_validate.py` 갱신 **ERRORS: 0**(받침 7개 고정 해시 `tts-tmp/coda-sha1-20261231g.json`) ④ `manifest-kore.json` 7개 항목 갱신 ⑤ DESIGN LOCK 파일 변경 없음.
+- 2027-01-01: 수학 7~13단원 추가(100 미만 두 자리 수·세로셈 확장). 원격 최신본 `65ace20`(`?v=20261231g`, MP3 572개) 기준으로 `math/bundle10.html`·`math/tens.html`·`math/carry1.html`·`math/borrow1.html`·`math/vertical1.html`·`math/vertical-carry.html`·`math/vertical-borrow.html` 신규 + `math/index.html` 카드 13개(5열×3행). 공통 규칙: 객관식 숫자 타일 5개·정답 위치 무작위, 상단 알약 토글로 수 모형(10묶음 막대+낱개 스티커) ON/OFF(OFF면 숫자만), 세로셈(11~13단원)은 십의 자리 파랑·일의 자리 장미 배경색 고정, 일의 자리 먼저 활성화 후 십의 자리 잠금 해제, 올림/빌림 보조 칸 ON/OFF 토글. 12단원은 일의 자리 합 ≥10일 때 십의 자리 위 올림 칸 터치로 `+1` 입력 후 십의 자리 세 수 더하기, 13단원은 빌려오기 터치 시 십의 자리 사선+`-1`·일의 자리 위 `10` 표시, 마지막 하위 단계로 일의 자리 0인 빼기 분리. 범위 검증: 단원별 문제 생성 20,000회씩 자동 검사로 덧셈 합 ≤99·뺄셈 결과 0~99·받아올림/내림 조건·자리 답 일치 확인. 수학 1~6단원·국어 전체·`shared/style.css`·`assets/todaktodak-*.png`·`assets/paper-*.png`·`assets/audio/kor/` 변경 없음, 모든 새 스크립트 태그 `?v=20261231g`. 라이브 버그·겹침·로직 범위 QA는 노랑이 담당.
