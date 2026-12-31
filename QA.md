@@ -143,6 +143,27 @@
 - [x] **DESIGN LOCK** — `index.html`·`assets/*.png`·`shared/style.css`·`shared/app.js`·기존 국어/수학 단원 파일 변경 0. 메뉴 카드 색·번호 배지는 기존 k1~k4에 k5·k6 파스텔 추가.
 - 한계: 실기기 터치·음성 청감 확인 필요. 받침 글자 17개·받침 낱말 39개는 기존 음성 범위 안이라, 확장하려면 받침 글자·낱자 음성 생성이 먼저 필요하다.
 
+## 전체 Kore 단일 목소리 · 문장 타일 128개 전원 단독 녹음 · ?v=20261231d (2026-12-31d, 코드 `4369bb5`·`ec5e2f4`, GitHub Pages `built`)
+
+사용자 확정(2026-12-31 21:11, 문장 타일 분할·목소리 혼용이 어색하다는 피드백 → "문장 타일 단독 녹음 + 전체 목소리 Kore 하나로 통일" 제안에 **"그렇게 하자"**)에 따라 국어 음성을 전면 재정리하고 라이브(https://leeeeesh45-ship-it.github.io/kids-learning-app/)에서 검증했다. 미리듣기 샘플: `downloads/vowel-voices-20261231/kore-unified-sample.mp3`(10.84초). 음성 목록: `downloads/korean-qa-20261231d/kor-audio-manifest.json`, 스크린샷: `downloads/korean-qa-20261231d/kore-unified-sentence-live-20261231d-2026-12-31-212348.png`.
+
+- [x] **모음 21개 확정본 유지**: 기본모음 10(`아~이`) + 이중모음 11(`애·얘·에·예·와·왜·외·워·웨·위·의`)는 2026-12-31c 확정 `Kore` MP3를 **재생성·재인코딩 없이 그대로 유지** — 작업 전후 sha1 21/21 동일(`tts-tmp/vowel-sha1-before-kore.json` 대조), `git diff` 변경 MP3는 정확히 536개(모음 21개 파일 변경 0).
+- [x] **나머지 536개 전부 `Kore` 단일 목소리 생성**: `speech "<텍스트>" --voice Kore` 항목별 개별 호출(병렬 8, `tts-tmp/raw-kore/<sha1>.mp3`, **536/536 성공**, 실패 0) → 후처리(에너지 −45dB·10ms 홉/20ms 창 바깥의 앞뒤 무음만 부드럽게 정리: 앞 0.02s·뒤 0.06s 여유, fade-in 8ms/fade-out 30ms — 공격적 `silenceremove` 없음 → `highpass=f=85` → `loudnorm` 2-pass `I=-16:TP=-1.5:LRA=11` → `-b:a 64k -ar 24000 -ac 1`).
+  - 구성: 자음 이름 14 · 낱말 109 · **문장 타일 128** · 문장 72 · 합성 글자 130 · 낱말 낱자 추가 24 · 문장 보기 낱말 59 = 536개(+ 유지한 모음 21개 = **557개**).
+  - 용량·길이: 합계 **3,960,316바이트(약 3.78MB)**, 총 445.8초, 평균 0.80초. 최단 `프` 0.19초·최장 `친구가 색종이를 접어요.` 2.84초. 전 557개 `ffprobe` mp3/24000Hz/mono(손상·무음 0).
+  - 라우드니스: 0.4초 이상 498개 중 446개 −16.8~−15.5 LUFS, 32개 −16.8~−18, 피크 상한(−1.5 dBTP)에 걸린 20개는 −18~−24.4 LUFS(가장 낮음 `크` −24.4 — 급격한 어두 자음의 높은 피크 때문, 소리는 정상). 0.4초 미만 38개는 `ebur128` I값 −70으로 표시되지만 RMS −18.6~−11.5 dB로 실제 소리 있음. mp3 인코딩 오버슈트 5개(`칠판` −1.0·`집` −1.1·`체` −1.3·`라디오` −1.3·`코` −1.4 dBFS).
+- [x] **문장 타일 128개 전원 단독 녹음**: `split_tiles`·`work/kor_split.py` 제거, 타일 어절 텍스트를 그대로 `--voice Kore`로 개별 생성. 매니페스트 `sentence-tile` 128개 전부 `source: "standalone"`(split 0, `split_from` 잔여 0), 전 항목 557개 `voice: "Kore"`.
+- [x] **통일 톤 미리듣기 샘플**: `downloads/vowel-voices-20261231/kore-unified-sample.mp3`(87,404바이트, 10.84초, 64k/24kHz/mono) — 낱말 `사과`(0.00s)→`기러기`(1.12s)→타일 `형이`(2.33s)→`우유를`(3.45s)→`마셔요.`(4.74s)→문장 `형이 우유를 마셔요.`(6.22s)→`토끼가 당근을 먹어요.`(8.91s)을 **0.45초 간격**으로 이어 붙임(`kore-unified-sample-report.json`).
+- [x] **`shared/audio-map.js` 664키 유지**: 실제 항목 557 + 별칭 107(자음 기호 14 · 모음 기호 10 · 이중모음 기호 11 · 마침표 없는 문장 72). `TD_AUDIO_VOICE="Kore"`, `TD_AUDIO_VOWEL_VOICE="Kore"`, `TD_AUDIO_VERSION="20261231d"`. `work/kor_validate.py` **ERRORS: 0**(맵↔파일 양방향 누락 0·미참조 0, 페이지 사용 텍스트 557개 누락 0, 타일 standalone 128/split 0, 모음 21개 해시 동일).
+- [x] **캐시 쿼리 `?v=20261231d` 통일**: HTML 스크립트 태그 23개 전부(`index.html` 1 · `math/*.html` 7 · `korean/*.html` 15 — `jamo/syllable/word/sentence/batchim/batchim-word/trace` 각 2, `korean/index.html` 1; 동시 작업으로 추가된 받침 2페이지는 d로 통일). 이전 쿼리(`20261231a/b/c`) 0건. `shared/app.js`는 `AUDIO_VERSION_FALLBACK="20261231d"`와 주석만 변경.
+- [x] **라이브 1920×945 검증** (`korean/sentence.html`·`korean/word.html`, Pages `built` 커밋 `ec5e2f4`):
+  - `TD_AUDIO_VERSION="20261231d"` · `TD_AUDIO_VOICE="Kore"` · `TD_AUDIO_VOWEL_VOICE="Kore"` · `TD_AUDIO_MAP` 664키, 로드 스크립트 `audio-map.js?v=20261231d`·`app.js?v=20261231d`.
+  - 문장 페이지: 타일 `친구가` 클릭 → `6e409dc71aac.mp3?v=20261231d`(audio), `문장 전체 듣기` → `af07e1f28161.mp3?v=20261231d`, 질문 `누가 불러요?`·보기 표시 → 정답 `친구` → `대단해요! 👏 친구가 불러요.`·⭐ 1·`다음 문장 ▶`(스크린샷). 낱말 페이지: `두유` 듣기 → `4c3405334f1e.mp3?v=20261231d`.
+  - HTTP Range 요청: `형이` `0031686d081f.mp3` **HTTP/2 206** `content-type: audio/mp3` `content-range: bytes 0-1023/5996`; `우유를` `ba974f1a6611` 206 `/7340`; `마셔요.` `2cb97e339591` 206 `/8876`; `형이 우유를 마셔요.` `06376bc1d227` 206 `/18668`; `사과` `1380d9145ebb` 206 `/5996`; `기러기` `3c656944a5b5` 206 `/6764`; 모음 `아` `be6b235a0274` 206 `/5804`(유지 파일).
+- [x] **DESIGN LOCK·회귀 없음**: `shared/style.css`·`assets/*.png`·`assets/paper-*.png`·`assets/todaktodak-*.png` 변경 0. `index.html`·`math/*.html`은 `?v=20261231d` 한 줄씩만, `korean/*.html`은 쿼리만 변경(단 `batchim` 2페이지는 별도 받침 단원 커밋 `6c9f6e7`이 c로 추가한 것을 d로 바꿈; `trace.html`은 처음부터 d), `shared/app.js`는 버전 폴백·주석만.
+- [x] **문서·스크립트**: `README.md`·`PLAN.md` 상단 `뮤즈 인수인계 메모`와 `QA.md`를 Kore 단일·타일 단독·`?v=20261231d` 기준으로 갱신. `work/kor_content.py`(VOICE/VOWEL_VOICE=Kore, AUDIO_VERSION=20261231d)·`work/kor_tts_gen.py`(Kore 후처리·모음 유지·standalone)·`work/kor_audio_map.py`(manifest-kore)·`work/kor_validate.py` 갱신, `work/kor_sample.py` 추가, `work/kor_split.py` 삭제.
+- 한계: ① 실제 청감(전 항목이 같은 Kore 톤으로 자연스러운지, 타일 단독 발음의 억양)은 실기기(갤럭시탭) 스피커로 사람이 확인 필요. ② 0.4초 미만 38개는 `ebur128` I값이 −70으로 표시(실제 소리는 있음). ③ 일부 긴 자음·낱말(20개)은 −18~−24.4 LUFS로 상대적으로 작게 들릴 수 있음. ④ 작업 직후 별도 작업으로 받침 2페이지(`6c9f6e7`)·점선 따라쓰기(`f76311d`)가 추가됐으며, 받침 2페이지 캐시 쿼리만 이 작업에서 `?v=20261231d`로 맞췄다(trace는 처음부터 d).
+
 ## 점선 따라쓰기 추가 (2026-12-31e)
 
 - [x] **항목 전수 검사** — 자음 14·모음 10·글자 14·숫자 10 총 48개, 모든 획 좌표 0~100 범위 안, 빈 획 0 (스크립트 검증).
