@@ -16,23 +16,24 @@
 - **새 단원(국어 등)을 추가할 때**: 기존 `shared/style.css` · `shared/app.js` · `assets/todaktodak-bg.png` · `shared/strawberry.js`(5종 무작위 대상물: 딸기·꽃·나비·구름·해님)를 그대로 재사용한다. 평면 CSS 배경/도형(`linear-gradient` 하늘·잔디, `.scenery` 등)으로 덮어쓰지 않는다.
 - **디자인 변경이 필요하면** 반드시 사용자(이세흠)에게 먼저 승인받는다.
 
-## 📌 뮤즈 인수인계 메모 (2026-12-31)
+## 📌 뮤즈 인수인계 메모 (2026-12-31 · 차분한 선생님·문장 36개)
 
 > 다음 작업을 맡는 뮤즈는 이 섹션을 먼저 읽어 주세요. (같은 내용이 `README.md`에도 있습니다)
 
 - **시작 전 `git pull origin main` 필수** — 로컬에 남은 옛 사본으로 덮어쓰지 마세요(이미 원격 `main`에 반영·배포됨).
-- **이번에 바뀐 파일**: `shared/app.js`(TD.speak MP3 우선 재생+폴백, 소리 끔 시 재생 정지) · `shared/audio-map.js`(신규, 238키) · `assets/audio/kor/*.mp3`(신규 226개, `ko-kr-assistant-3`) · `korean/jamo.html` · `korean/syllable.html` · `korean/word.html` · `korean/sentence.html` · `korean/index.html`(번호 배지 테두리·그림자) · 모든 HTML의 `shared/app.js?v=20261231a` 캐시 쿼리 통일(`index.html`, `math/*.html`은 쿼리만 변경).
-- **새로 바뀐 규칙**
-  1. 자음 이름은 표준 표기 **`지읒`** (`지읏` 금지). `korean/jamo.html`·`korean/syllable.html`.
-  2. 조사는 받침 유무로 자동 선택 — `korean/syllable.html`의 `hasBatchim()`·`withJosa()`로 **`ㅅ과 ㅡ를`**(낱자 자음은 이름이 받침으로 끝나 `과`, 모음은 받침이 없어 `와/를`). 문구를 새로 만들 때도 이 헬퍼를 쓸 것.
-  3. `korean/sentence.html` 문장은 **초등 1학년 국어 교과서식 12문장** — 조사(`에/를/가`)와 마침표(`.`)를 타일 끝까지 포함한 2타일 문장(예: `바다에` + `가요.`, 질문 `어디에 가요?`, 정답 `바다`). 낱말은 `word.html` 30개 범위.
-  4. **`TD.speak(text)`**: `shared/audio-map.js`의 `ko-kr-assistant-3` MP3를 먼저 `Audio`로 재생하고, 맵에 없거나 재생 실패일 때만 `speechSynthesis`(ko-KR)로 폴백. 재생 전 이전 MP3/TTS는 즉시 중지. 새 텍스트를 넣을 때는 ⓐ `speech "<텍스트>" --voice ko-kr-assistant-3 --out assets/audio/kor/<hash>.mp3`로 생성 → ⓑ `shared/audio-map.js`에 `"텍스트": "assets/audio/kor/<hash>.mp3"` 한 줄 추가(경로는 사이트 루트 기준, 페이지 위치는 자동 판별) → ⓒ `audio-map.js?v=` 쿼리 숫자 올리기. 마침표 유무는 `TD.speak`가 자동 호환.
-  5. **소리 OFF**(`TD.settings.soundOn === false`)면 `hear` 유형(소리 듣고 고르기) 대신 시각 유형으로 자동 전환: `jamo`→같은 글자 찾기(`same`), `syllable`→합치기(`combine`), `word`→글자 차례로 만들기(`build`, 만들 낱말 글자 표시·스피커 숨김). 페이지의 `syncSoundMode()`가 소리 토글을 감지해 문제를 다시 낸다.
-  6. 오답 힌트는 질문(`#msg`)을 지우지 않고 아래 `#hint` 보조 안내로 4초간 보여 준다. 정답 시에는 효과음 뒤 650ms에 음성 **한 번만** 재생(중복 재생 금지).
-  7. **기존 DESIGN LOCK 유지** — `index.html`(스크립트 캐시 쿼리만 변경), `assets/todaktodak-*.png`, `assets/paper-*.png`, `shared/style.css`, `math/*`(캐시 쿼리만 변경)의 디자인은 건드리지 않는다.
+- **이번에 바뀐 파일**: `assets/audio/kor/*.mp3`(밝은 선생님 226개를 전부 걷어내고 차분한 선생님 `ko-kr-storyteller-9` 314개로 교체, 약 1.62MB) · `shared/audio-map.js`(374키 = 실제 항목 314 + 자모 기호 별칭 24 + 마침표 없는 문장 별칭 36, `TD_AUDIO_VOICE`·`TD_AUDIO_VERSION` 포함) · `shared/app.js`(TD.speak MP3 URL에 `?v=20261231b` 부착) · `korean/word.html`(글자 만들기 마지막 글자 소리 순서·타이머 정리) · `korean/sentence.html`(문장 36개·직전 5문제 겹침 방지) · 모든 HTML의 `app.js`·`audio-map.js?v=20261231b` 캐시 쿼리 통일(`index.html`, `math/*.html`은 쿼리만 변경).
+- **새로 바뀐 규칙 / 꼭 지킬 것**
+  1. **목소리는 차분한 선생님 `ko-kr-storyteller-9`** — 밝은 선생님(`ko-kr-assistant-3`) 파일은 남아 있지 않다. 새 음성은 `work/kor_content.py`의 텍스트 목록에 추가 → `python3 work/kor_tts_gen.py`(차분한 선생님으로 생성, 무음 트림 + loudnorm 2-pass `I=-16:TP=-1.5`) → `python3 work/kor_audio_map.py`(audio-map 재생성) → `python3 work/kor_validate.py`(누락 0 검증) → 캐시 쿼리(`?v=`)와 `TD_AUDIO_VERSION` 올리기.
+  2. **모음·자음 기호 별칭** — `shared/audio-map.js`에 `"ㅏ"→아.mp3 … "ㅣ"→이.mp3`(10개), `"ㄱ"→기역.mp3 … "ㅎ"→히읗.mp3`(14개) 별칭이 있다. `jamo.html`·`syllable.html`은 이미 `아~이`·`기역~히읗`으로 `TD.speak`를 부르므로, 기호를 넘겨도 같은 MP3가 난다.
+  3. **`korean/word.html` 글자 차례로 만들기 마지막 글자** — 맞히면 즉시 `TD.speak(ch)` → `~550ms` 뒤 `TD.playSound("correct")` → `~1150ms` 뒤 `TD.speak(word)`. 예약 타이머는 `after()`/`clearSoundTimers()`로 관리하고 `newProblem()`에서 모두 취소(+`TD.stopSpeak()`)한다. 듣기 유형 정답은 기존대로 효과음 → 650ms 뒤 낱말 한 번.
+  4. **`korean/sentence.html` 문장은 36개** — 초등 1학년 교과서식 2타일 문장(조사+마침표), 질문 1·정답 1·오답 2(중복 0). 소재: 바다·동물(기존 12) + 날씨·가족·친구·음식·교실·놀이·자연·탈것·몸·감정(새 24). `pickSentence()`가 직전 5문제(`RECENT_MAX=5`, `recentIdx`)와 겹치지 않게 뽑는다. 문장을 고치면 `work/kor_content.py`와 `sentence.html`의 `SENTENCES`를 **함께** 고치고 `kor_validate.py`로 대조할 것.
+  5. **`TD.speak(text)`**: `shared/audio-map.js`의 `ko-kr-storyteller-9` MP3를 `new Audio(경로 + "?v=" + TD_AUDIO_VERSION)`로 먼저 재생하고, 맵에 없거나 재생 실패일 때만 `speechSynthesis`(ko-KR)로 폴백. 재생 전 이전 MP3/TTS는 즉시 중지. 마침표 유무는 자동 호환.
+  6. 자음 이름 표준 표기 **`지읒`**, 받침 조사 헬퍼 `hasBatchim()`·`withJosa()`(`ㅅ과 ㅡ를`), 소리 OFF 시 시각 유형 자동 전환(`syncSoundMode`), 오답 힌트 `#hint` 4초·질문 유지 — 이전 규칙 그대로.
+  7. **기존 DESIGN LOCK 유지** — `index.html`(스크립트 캐시 쿼리만 변경), `assets/todaktodak-*.png`, `assets/paper-*.png`, `shared/style.css`, `math/*`(캐시 쿼리만 변경)의 디자인·로직은 건드리지 않는다(이번에도 공통 스크립트 `app.js`만 수정).
+  8. 음성 주의: 0.4초 미만의 짧은 파일은 `ebur128` 측정기가 −70 LUFS로 표시하지만(측정 블록 하한), 실제로는 소리가 들어 있다(`volumedetect` 평균 −14~−16 dB).
 
 ## 다음 할 일 (1줄)
-점선 따라쓰기 도구 (수학 6단원·국어 4단원 전부 완료, 2026-12-31)
+점선 따라쓰기 도구 (수학 6단원·국어 4단원 완료 · 2026-12-31 국어 차분한 선생님 음성 314개·문장 36개 반영)
 
 ## 체크리스트
 
@@ -72,6 +73,7 @@
 - [ ] 갤럭시탭 A11+ 4대 브라우저 1개 고정 + 홈 화면 바로가기 추가 + OS 자동회전 잠금
 - [x] 국어 세부 단계 설계 및 제작 (2026-12-31 사용자 합의: 자모음 알기→글자 알기(받침 없는 글자)→낱말 놀이→문장 읽기, 누르면 태블릿 음성으로 소리)
 - [x] 국어 4단원 검수 지적 일괄 수정 + 1학년 교과서 문장 12개 교체 + 밝은 선생님(`ko-kr-assistant-3`) MP3 음성 226개 사전 생성·`TD.speak` 연동 (2026-12-31, 커밋 `d970b7a` → 최종본은 `git log -1`)
+- [x] 국어 4단원 사용자 피드백 4건: 차분한 선생님(`ko-kr-storyteller-9`) MP3 314개·`?v=20261231b` · `ㅏ~ㅣ`(및 `ㄱ~ㅎ`) 기호 별칭 24키 · `word.html` 마지막 글자 소리→효과음→낱말 순서 · `sentence.html` 문장 36개·직전 5문제 겹침 방지 (2026-12-31, 커밋 `401c671` → 최종본은 `git log -1`)
 
 - 2026-12-30: 전체 종이 콜라주 테마 적용·배포 — 하위 페이지(`korean/index.html`·`math/index.html`·수학 1~6단원) 배경을 확정 배경 `assets/todaktodak-bg.png`(16:10)로 채우고 평면 `.scenery` 숨김, `Jua` 글꼴(Google Fonts) 적용, 크림 종이 `#fffdf6`·흰 두꺼운 테두리·층 그림자 토큰으로 모든 카드·문제판·선택지·접시·배지·다음 버튼·색연필 도구 바 정리. 대상물을 딸기 고정에서 **종이 스티커 5종(딸기·꽃·나비·구름·해님) 문제마다 무작위(연속 중복 금지)**로 교체(`shared/strawberry.js` `PAPER_ITEMS`·`pickPaperItem()`), 안내 문구도 대상물에 맞춰 `…가/이 몇 개일까요?` 등으로 자동 변경, 모든 대상물 `object-fit: contain`+윤곽 그림자. DESIGN LOCK을 `PLAN.md`·`README.md`·`shared/style.css` 상단에 명시. `index.html`·`assets/todaktodak-intro.png`는 변경 없음. 라이브 검증 중 `split.html` 대상물 변수 가림 오류 수정(`paperItem`), 진행 배지 가독성 보강, `split.html` 스티커 비율별 크기 보정.
 - 2026-12-30: QA에서 찾은 UI 버그 4건 수정 — 수학 메뉴 4·5번 라벨 두 줄 정돈(`math/index.html`), 6단원·5단원 접시 개수 배지를 딸기 영역 밖(접시 왼쪽 칸)으로 옮겨 배지-딸기 겹침 0(`make10.html`·`addsub10.html`·`addsub5.html`), 1단원 색연필 모드에서 하단 도구 바 자리 확보 및 `지우기`/`되돌리기` 한 줄 처리·정답 도장 축소(`count.html`). 기능·로직·인트로 이미지는 그대로. 라이브 URL에서 4곳 재검증(겹침 0, 첫 딸기 클릭 정상), QA.md에 기록.
@@ -85,3 +87,4 @@
 - 2026-12-30: 모든 버튼·화면 이동 링크에 터치 반응 추가 — `shared/style.css`·`shared/app.js`: pointerdown 즉시 `.is-pressed` 눌림(translateY(.35cqw)·scale(.96)·그림자 납작·brightness(.97)), 75ms pop 효과음(TD.sound.playTap, 중복 재생 방지), 내부 `a[href]` 클릭 시 `열고 있어요...` 로딩 오버레이와 `pageshow`(뒤로 가기) 자동 해제, 인트로 hotspot 흰빛 하이라이트. 라이브 1920×945 검증·회귀 4건 없음, QA.md 기록.
 - 2026-12-31: 국어 4단원 제작·배포. 원격 최신본(DESIGN LOCK·종이 콜라주 테마)에 맞춰 로컬 공통 파일을 동기화한 뒤, `shared/app.js`에 음성 읽어주기(TD.speak, 태블릿 기본 TTS ko-KR·오프라인·소리 토글 연동) 추가. `korean/jamo.html` 1단원 자모음 알기(소리 듣고 고르기/같은 글자 찾기 번갈아, 자음 14·모음 10), `korean/syllable.html` 2단원 글자 알기(자음+모음 합치기/소리 듣고 고르기, 받침 없는 글자만, 오답 보기는 같은 자음·다른 모음/같은 모음·다른 자음), `korean/word.html` 3단원 낱말 놀이(받침 없는 낱말 30개, 소리 듣고 고르기/글자 차례로 눌러 만들기), `korean/sentence.html` 4단원 문장 읽기(짧은 문장 12개, 낱말 눌러 듣기→문장 전체 듣기→이해 문제). 공통 규칙은 수학과 동일(큰 글자·넓은 터치·1회성 작은 움직임·오답 시 다시 기회·첫 시도/재시도 기록), 디자인 토큰은 DESIGN LOCK(크림 #fffdf6·흰 테두리·Jua·구김지 배경) 재사용. `index.html`·`assets/`는 건드리지 않음. 남은 것: 점선 따라쓰기 도구, 갤럭시탭 4대 설정·실기기 확인(특히 TTS 한국어 음성).
 - 2026-12-31: 국어 4단원 검수 지적 수정·음성 개선·1학년 교과서 문장. ① `지읏`→`지읒`(`jamo.html`·`syllable.html`) ② 받침 조사 헬퍼 `hasBatchim`·`withJosa`로 `ㅅ과 ㅡ를` 등 자동 선택(`syllable.html` 질문·힌트) ③ 소리 OFF 시 `hear` 유형 자동 시각 전환(`jamo` 같은 글자 찾기·`syllable` 합치기·`word` 글자 만들기, `syncSoundMode`가 토글 감지·재시작, 소리 끔 `word` 만들기에서는 만들 낱말 글자 표시·스피커 숨김) ④ 오답 힌트를 `#hint` 보조 안내로 분리(질문 `#msg` 유지, 4초) ⑤ 정답 시 효과음 뒤 650ms에 음성 한 번만(중복 재생 제거: `syllable`·`word`·`jamo`, `word` 만들기 마지막 글자는 낱말만) ⑥ `korean/sentence.html` 12문장을 조사·마침표 포함 1학년 교과서식으로 교체(`바다에 가요.` 등 2타일 × 12, 정답·보기 30낱말 범위) ⑦ 밝은 선생님 `ko-kr-assistant-3` MP3 226개(238키) 생성(`assets/audio/kor/<hash>.mp3`, 무음 트림+라우드니스 정규화, 약 1.0MB) → `shared/audio-map.js` → `TD.speak`가 `Audio` 우선 재생·실패/미등록 시 `speechSynthesis` 폴백·이전 재생 즉시 정지 ⑧ 모든 HTML `shared/app.js?v=20261231a` 통일, `korean/index.html` 번호 배지에 흰 테두리·그림자(math와 동일 톤). DESIGN LOCK 파일(`shared/style.css`·`assets/*.png`·`math/*` 디자인)은 변경 없음.
+- 2026-12-31b: 국어 4단원 사용자 피드백 4건 반영. ① 사용자 "차분한 선생님으로 바꾸고" → `assets/audio/kor/`의 밝은 선생님(ko-kr-assistant-3) 226개를 전부 걷어내고 차분한 선생님 `ko-kr-storyteller-9`로 다시 생성(무음 트림 + loudnorm 2-pass −16 LUFS/−1.5 dBTP, sha1 12자리 파일명 유지) + 새 문장 타일 42·새 문장 24·새 보기 낱말 22 = **314개**(약 1.62MB, 374키/별칭 60 포함). `TD.speak` MP3 URL에 `?v=20261231b`(`TD_AUDIO_VERSION`) ② "ㅏ 소리가 아 소리로 등록하면 자연스러울 것 같아" → `audio-map.js`에 모음 기호 별칭 10개(`ㅏ→아.mp3 … ㅣ→이.mp3`)와 자음 기호 별칭 14개(`ㄱ→기역.mp3 … ㅎ→히읗.mp3`) 등록, `jamo.html`·`syllable.html` 모음 타일·스피커 클릭이 `아~이` MP3로 재생됨을 라이브 확인 ③ "낱말 맞추기 두 번째 글자는 정답 효과음이 먼저 나와 들을 수 없다" → `word.html` 글자 차례로 만들기 마지막 글자 정답 시 `TD.speak(ch)` 즉시 → ~550ms 뒤 `TD.playSound("correct")` → ~1150ms 뒤 `TD.speak(word)`(라이브 실측 +552ms/+1161ms), 예약 타이머 `after()`·`clearSoundTimers()`로 문제 전환 시 정리 ④ "문장은 샘플이 적어 반복되는 느낌, 국어는 다양한 경험으로 확장" → `sentence.html` 문장 12→**36개**(기존 12 + 학교·교실·집·가족·친구·동물·과일·음식·날씨·자연·탈것·놀이·몸·감정 24, 조사·마침표 정확·보기 중복 0) + 직전 5문제 겹침 방지 `pickSentence()`. 모든 HTML `?v=20261231b` 통일, DESIGN LOCK 파일(`shared/style.css`·`assets/*.png`·`math/*` 디자인)은 쿼리 외 변경 없음. QA.md·README·PLAN 갱신.
