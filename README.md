@@ -5,13 +5,25 @@
 
 - `index.html` — 인트로 (국어 / 수학)
 - `shared/` — 공통 틀 (테마, 소리, 기록·CSV, 교사용 메뉴, 인접 숫자 생성기, 음성 읽어주기 `TD.speak`)
-- `shared/audio-map.js` — 국어 음성 사전(텍스트 → `assets/audio/kor/<hash>.mp3`) · 자모·이중모음 기호·마침표 없는 문장 별칭 포함 664키
-- `assets/audio/kor/` — MP3 음성 557개(약 3.78MB): 전체 단일 목소리 `Kore`(모음 21개 포함 · 문장 타일 128개 전원 단독 녹음)
+- `shared/audio-map.js` — 국어 음성 사전(텍스트 → `assets/audio/kor/<hash>.mp3`) · 자모·이중모음 기호·마침표 없는 문장 별칭 포함 673키
+- `assets/audio/kor/` — MP3 음성 566개(약 3.82MB): 전체 단일 목소리 `Kore`(모음 21개 포함 · 문장 타일 128개 전원 단독 녹음 · 받침 추가 9개)
 - `math/` — 수학 6단원 메뉴, 1~6단원(수 세기·수의 순서·모으기와 가르기·더하기/빼기·10이 되는 더하기)
 - `korean/` — 국어 6단원 메뉴: 1 자모음 알기(`jamo.html`) · 2 글자 알기(`syllable.html`) · 3 낱말 놀이(`word.html`) · 4 받침 글자(`batchim.html`) · 5 받침 낱말(`batchim-word.html`) · 6 문장 읽기(`sentence.html`) + 점선 따라쓰기(`trace.html`, 자음·모음·글자·숫자)
 - `PLAN.md` / `QA.md` — 진행 현황과 검수 기록
 
 교사용 메뉴: 화면 오른쪽 아래 ⚙️를 2초 길게 누르기
+
+## 📌 뮤즈 인수인계 메모 (2026-12-31e · 받침 빠진 Kore 음성 9개 추가·받침 19/43개·?v=20261231e)
+
+> 다음 작업을 맡는 뮤즈는 이 섹션을 먼저 읽어 주세요. (같은 내용이 `PLAN.md`에도 있습니다. 2026-12-31d 통일 메모는 아래에 그대로 이어집니다)
+
+- **시작 전 `git pull origin main` 필수** — 원격 `main`에 반영·배포된 최신본을 기준으로 작업하세요.
+- **이번(2026-12-31e)에 바뀐 파일**: `assets/audio/kor/*.mp3`에 **9개 추가**(총 **566개**, 약 **3.82MB** — `응`·`내`·`일`·`채`·`감`·`소풍`·`수영`·`단풍`·`아침`, 기존 557개는 바이트 동일(`tts-tmp/kor-sha1-before-20261231e.json` 대조)). `책`은 문장 보기 낱말(choice-word)로 이미 있어 새 파일 없이 재사용. `shared/audio-map.js`(**673키** = 항목 566 + 별칭 107, `TD_AUDIO_VERSION="20261231e"`), `shared/app.js`(`AUDIO_VERSION_FALLBACK="20261231e"`·주석만), 모든 HTML 스크립트 캐시 쿼리 `?v=20261231e`(23개 태그, `trace.html`은 쿼리 2줄만). 내용이 바뀐 HTML은 `korean/batchim.html`·`korean/batchim-word.html`뿐. DESIGN LOCK 파일 변경 없음.
+- **추가 이유**: 사용자 요청 **"음성이없어 빼는 경우가 많은데 '공'은 없으면 안되는 단어야"**. 2026-12-31f 검수 수정에서 `ㅇ` 받침 대표음을 `이응`으로 대신하던 것(그리고 `책`·`감`·`소풍`·`수영`·`단풍`·`아침`·`내일` 제외)을 새 음성으로 해소.
+- **`korean/batchim.html`**: `ITEMS` 17 → **19개**(`가+ㅁ=감`, `채+ㄱ=책` 추가, `고+ㅇ=공`·`바+ㅇ=방` 유지), `FINAL_SOUNDS["ㅇ"]="응"`. `korean/batchim-word.html`: `WORDS` 39 → **43개**(`소풍`·`수영`·`단풍`·`아침`), `FIND_WORDS` 22 → **26개**(`내일` 포함 — `내`·`일` 음성 추가됨; `소풍`·`수영`·`아침`도 받침 글자 1개라 포함, `단풍`은 받침 2개라 제외).
+- **새 음성 9개 생성 규칙(2026-12-31d와 동일)**: `speech "<텍스트>" --voice Kore` 개별 호출 → `tts-tmp/raw-kore/<sha1>.mp3` → 후처리(에너지 −45dB 바깥 앞뒤 무음만 정리: 앞 0.02s·뒤 0.06s 여유, fade-in 8ms/fade-out 30ms → `highpass=f=85` → `loudnorm` 2-pass `I=-16:TP=-1.5:LRA=11` → 64k/24kHz/mono). 매니페스트 `tts-tmp/manifest-kore.json`(사본 `downloads/korean-qa-20261231e/kor-audio-manifest.json`)에 `cat: "batchim-extra"` 9개 추가.
+- **추가분 재생성 순서**: `work/kor_content.py`의 `BATCHIM_EXTRA`에 텍스트 추가 → `python3 work/kor_tts_gen.py 0 1000 8`(새 raw만 생성, 기존 raw 캐시) → 받침 추가분만 `process_all` 후처리(기존 557개 MP3 재인코딩 금지) → `python3 work/kor_audio_map.py` → `python3 work/kor_validate.py`(ERRORS 0) → `?v=`·`TD_AUDIO_VERSION` 갱신 → push.
+- **음성 주의**: 새 9개 중 `소풍`(−19.1 LUFS)·`단풍`(−19.1)은 피크 상한(−1.5 dBTP)에 걸려 다른 항목보다 조금 작게 들릴 수 있음(기존 긴 낱말과 같은 현상). 실제 청감은 실기기 스피커로 사람이 확인 필요. 상세 검증은 `QA.md`의 「받침 빠진 Kore 음성 추가」 절.
 
 ## 📌 뮤즈 인수인계 메모 (2026-12-31d · 전체 Kore 단일 목소리·문장 타일 128개 전원 단독 녹음·?v=20261231d)
 
@@ -43,7 +55,7 @@
 
 ## 음성 안내
 
-- 국어 6단원의 모든 소리는 `shared/audio-map.js`에 등록된 MP3(`assets/audio/kor/`)가 먼저 나오고, 없으면 태블릿 기본 TTS(`speechSynthesis`, ko-KR)로 넘어갑니다. MP3 URL에는 `?v=20261231d`(=`TD_AUDIO_VERSION`)가 붙어 이전 목소리 캐시를 피합니다.
-- 목소리: **전체 단일 목소리 `Kore`** — 기본모음 10개(`아~이`)·이중모음 11개(`애·얘·에·예·와·왜·외·워·웨·위·의`)·나머지 536개(자음 이름·낱말·문장 타일·문장·합성 글자 등) 모두 같은 `Kore`(`TD_AUDIO_VOICE="Kore"`·`TD_AUDIO_VOWEL_VOICE="Kore"`). 문장 타일 128개는 문장 분할 없이 전부 단독 녹음.
+- 국어 6단원의 모든 소리는 `shared/audio-map.js`에 등록된 MP3(`assets/audio/kor/`)가 먼저 나오고, 없으면 태블릿 기본 TTS(`speechSynthesis`, ko-KR)로 넘어갑니다. MP3 URL에는 `?v=20261231e`(=`TD_AUDIO_VERSION`)가 붙어 이전 목소리 캐시를 피합니다.
+- 목소리: **전체 단일 목소리 `Kore`** — 기본모음 10개(`아~이`)·이중모음 11개(`애·얘·에·예·와·왜·외·워·웨·위·의`)·나머지 545개(자음 이름·낱말·문장 타일·문장·합성 글자·받침 추가 9개 등) 모두 같은 `Kore`(`TD_AUDIO_VOICE="Kore"`·`TD_AUDIO_VOWEL_VOICE="Kore"`). 문장 타일 128개는 문장 분할 없이 전부 단독 녹음.
 - 소리 버튼(🔊/🔇)을 끄면 음성이 멈추고, 듣기 문제는 글자·조합·만들기 같은 시각 문제로 바뀝니다.
-- 음성 목록·용량: `shared/audio-map.js` **664키**(MP3 **557개**, 약 **3.78MB**) — 자음 이름 14 · 기본모음 10(Kore) · 이중모음 11(Kore) · 낱말 109 · 문장 타일 128(전원 단독) · 문장 72 · 합성 글자 130 · 낱말 낱자 추가 24 · 문장 보기 낱말 59 + 별칭 107(자음 기호 14 · 모음 기호 10 · 이중모음 기호 11 · 마침표 없는 문장 72). 검증 기록은 `QA.md`의 「전체 Kore 단일 목소리」 절, 생성 목록은 `downloads/korean-qa-20261231d/kor-audio-manifest.json`, 통일 톤 미리듣기 `downloads/vowel-voices-20261231/kore-unified-sample.mp3`.
+- 음성 목록·용량: `shared/audio-map.js` **673키**(MP3 **566개**, 약 **3.82MB**) — 자음 이름 14 · 기본모음 10(Kore) · 이중모음 11(Kore) · 낱말 109 · 문장 타일 128(전원 단독) · 문장 72 · 합성 글자 130 · 낱말 낱자 추가 24 · 문장 보기 낱말 59 · 받침 추가 9(응·내·일·채·감·소풍·수영·단풍·아침) + 별칭 107(자음 기호 14 · 모음 기호 10 · 이중모음 기호 11 · 마침표 없는 문장 72). 검증 기록은 `QA.md`의 「전체 Kore 단일 목소리」·「받침 빠진 Kore 음성 추가」 절, 생성 목록은 `downloads/korean-qa-20261231e/kor-audio-manifest.json`, 통일 톤 미리듣기 `downloads/vowel-voices-20261231/kore-unified-sample.mp3`.

@@ -1,8 +1,8 @@
 /* 토닥토닥 한글·숫자 놀이터 — 국어 음성 사전 (shared/app.js TD.speak가 사용)
-   목소리: 전체 단일 목소리 Kore (모음 21개 포함 557개 항목 전부 · 문장 타일 128개도 전원 단독 녹음)
-   557개 항목 · assets/audio/kor/<hash>.mp3
+   목소리: 전체 단일 목소리 Kore (모음 21개 포함 566개 항목 전부 · 문장 타일 128개도 전원 단독 녹음)
+   566개 항목 · assets/audio/kor/<hash>.mp3
    값 경로는 사이트 루트 기준 상대 경로이며, TD.speak가 페이지 위치(korean/*.html → ../)에 맞춰 읽는다.
-   MP3 URL에는 TD_AUDIO_VERSION(?v=20261231d)이 붙어 이전 목소리 캐시를 피한다.
+   MP3 URL에는 TD_AUDIO_VERSION(?v=20261231e)이 붙어 이전 목소리 캐시를 피한다.
    별칭: 자음 기호 ㄱ~ㅎ → 기역~히읗, 모음 기호 ㅏ~ㅣ → 아~이, 이중모음 기호 ㅐ~ㅢ → 애~의, 마침표 없는 문장 → 마침표 문장과 같은 파일 */
 window.TD_AUDIO_MAP = {
   /* 자음 이름 14 (기역~히읗) — 14개 */
@@ -571,6 +571,16 @@ window.TD_AUDIO_MAP = {
   "어제": "assets/audio/kor/476b58b7e5a4.mp3",
   "장난감": "assets/audio/kor/91f44ce9c2b3.mp3",
   "눈사람": "assets/audio/kor/d0558baa2c0e.mp3",
+  /* 받침 단원 추가 9 (2026-12-31e: 응·내·일·채·감·소풍·수영·단풍·아침 — 책은 문장 보기 낱말 재사용) — 9개 */
+  "응": "assets/audio/kor/99dcfded2429.mp3",
+  "내": "assets/audio/kor/4bae11e11f05.mp3",
+  "일": "assets/audio/kor/06cf3e90de6e.mp3",
+  "채": "assets/audio/kor/8d2904814555.mp3",
+  "감": "assets/audio/kor/3dc903222d1b.mp3",
+  "소풍": "assets/audio/kor/384d729d1857.mp3",
+  "수영": "assets/audio/kor/5b3610d329fa.mp3",
+  "단풍": "assets/audio/kor/208085a9534e.mp3",
+  "아침": "assets/audio/kor/b175acc377e7.mp3",
   /* 자음 기호 별칭 14: ㄱ → 기역 MP3 */
   "ㄱ": "assets/audio/kor/67c714efd0b3.mp3",
   "ㄴ": "assets/audio/kor/4a944dc43868.mp3",
@@ -685,4 +695,4 @@ window.TD_AUDIO_MAP = {
 };
 window.TD_AUDIO_VOICE = "Kore";
 window.TD_AUDIO_VOWEL_VOICE = "Kore";
-window.TD_AUDIO_VERSION = "20261231d";
+window.TD_AUDIO_VERSION = "20261231e";

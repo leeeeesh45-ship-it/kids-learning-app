@@ -104,14 +104,15 @@
     </div>
   </main>
 </div>
-<script src="../shared/audio-map.js?v=20261231d"></script>
-<script src="../shared/app.js?v=20261231d"></script>
+<script src="../shared/audio-map.js?v=20261231e"></script>
+<script src="../shared/app.js?v=20261231e"></script>
 <script>
 (function () {
   "use strict";
-  /* 받침 글자 17개: 완성 글자·받침 없는 짝 글자·받침 낱자 모두 기존 음성 키가 있는 것만 쓴다.
-     (책은 짝 글자 '채' 음성이 없어 제외 — 음성 추가 시 넣을 수 있다) */
+  /* 받침 글자 19개: 완성 글자·받침 없는 짝 글자·받침 낱자 모두 음성 키가 있는 것만 쓴다.
+     2026-12-31e: '응'·'채' 음성 추가로 ㅇ 받침 대표음 '응'(공·방) 재생, 채+ㄱ=책 복귀, 가+ㅁ=감 추가 */
   var ITEMS = [
+    { base: "가", final: "ㅁ", answer: "감" },
     { base: "고", final: "ㅇ", answer: "공" },
     { base: "꼬", final: "ㅊ", answer: "꽃" },
     { base: "누", final: "ㄴ", answer: "눈" },
@@ -128,6 +129,7 @@
     { base: "여", final: "ㄱ", answer: "역" },
     { base: "오", final: "ㅅ", answer: "옷" },
     { base: "지", final: "ㅂ", answer: "집" },
+    { base: "채", final: "ㄱ", answer: "책" },
     { base: "푸", final: "ㄹ", answer: "풀" }
   ];
   var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
@@ -145,9 +147,9 @@
     if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; }
   }
   /* 받침 타일 발음: 낱자 이름(기역·미음)이 아니라 받침 대표음(7소리)으로 읽는다.
-     ㅅ·ㅊ 받침은 [ㄷ] 소리라 '드', ㅇ 받침은 '응' 음성이 없어 이름 '이응'으로 대신한다. */
+     ㅅ·ㅊ 받침은 [ㄷ] 소리라 '드', ㅇ 받침은 대표음 '응'(2026-12-31e 음성 추가). */
   var FINAL_SOUNDS = { "ㄱ":"그", "ㄴ":"느", "ㄹ":"르", "ㅁ":"므", "ㅂ":"브",
-    "ㅅ":"드", "ㅊ":"드", "ㅇ":"이응" };
+    "ㅅ":"드", "ㅊ":"드", "ㅇ":"응" };
 
   function showHint(text) {
     hintEl.textContent = text;
