@@ -70,6 +70,15 @@
   .choice:nth-child(4) { background: #dcefff; }
   .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
   .choice.used { opacity: .35; pointer-events: none; }
+  /* 오답 힌트: 질문(msg)을 그대로 둔 채 아래 보조 안내로 잠깐 보여 준다 */
+  .hint {
+    min-height: max(40px, 4cqw); display: flex; align-items: center; justify-content: center;
+    border-radius: 999px; padding: .4cqw 1.6cqw; text-align: center;
+    font-size: max(26px, 2.4cqw); font-weight: 800; color: #c0392b;
+    opacity: 0; transition: opacity .2s;
+  }
+  .hint.show { opacity: 1; background: #fff1cc; border: .3cqw solid #ffffff;
+    box-shadow: 0 .35cqw 0 rgba(90,70,50,.12), 0 .6cqw 1.2cqw rgba(40,65,75,.14); }
 </style>
 </head>
 <body>
@@ -86,6 +95,7 @@
       <section class="board" aria-label="낱말 문제">
         <div class="msg" id="msg">소리를 듣고 낱말을 골라봐요</div>
         <div class="prompt" id="prompt"></div>
+        <div class="hint" id="hint" role="status" aria-live="polite"></div>
         <div class="stamp" id="stamp">✓</div>
       </section>
       <div class="action-row">
@@ -95,7 +105,8 @@
     </div>
   </main>
 </div>
-<script src="../shared/app.js"></script>
+<script src="../shared/audio-map.js?v=20261231a"></script>
+<script src="../shared/app.js?v=20261231a"></script>
 <script>
 (function () {
   "use strict";
@@ -111,6 +122,20 @@
   var nextBtn = document.getElementById("next");
   var starsEl = document.getElementById("stars");
   var stampEl = document.getElementById("stamp");
+  var hintEl = document.getElementById("hint");
+  var hintTimer = null;
+
+  function showHint(text) {
+    hintEl.textContent = text;
+    hintEl.classList.add("show");
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { hintEl.classList.remove("show"); hintTimer = null; }, 2800);
+  }
+  function hideHint() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    hintEl.classList.remove("show");
+    hintEl.textContent = "";
+  }
 
   var word = "";
   var mode = "hear";     /* hear: 소리 듣고 낱말 고르기, build: 글자 차례로 눌러 낱말 만들기 */
@@ -138,7 +163,8 @@
   function buildPrompt(solved) {
     promptEl.innerHTML = "";
     if (mode === "hear" && !solved) {
-      promptEl.appendChild(speakerBtn(word));
+      /* 소리가 막 꺼진 순간에도 정답 낱말 글자는 드러내지 않는다 (잠시 뒤 시각 유형으로 재시작) */
+      if (TD.settings.soundOn) promptEl.appendChild(speakerBtn(word));
       return;
     }
     if (mode === "build" && !solved) {
@@ -152,7 +178,7 @@
         })(i < buildStep ? word[i] : null);
         promptEl.appendChild(slot);
       }
-      promptEl.appendChild(speakerBtn(word));
+      if (TD.settings.soundOn) promptEl.appendChild(speakerBtn(word));
       return;
     }
     var big = document.createElement("button");
@@ -212,7 +238,8 @@
     stampEl.classList.add("show");
     msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " " + word + "예요!";
     TD.playSound("correct");
-    setTimeout(function () { TD.speak(word); }, 500);
+    /* 짧은 정답 효과음이 끝난 뒤 낱말 소리를 한 번만 들려준다 */
+    setTimeout(function () { TD.speak(word); }, 650);
     TD.addRecord({
       activity: "낱말 놀이",
       range: word + " · " + (mode === "hear" ? "소리 듣고 고르기" : "글자 차례로 만들기"),
@@ -227,7 +254,7 @@
 
   function wrong(btn, hint) {
     retries++;
-    msgEl.textContent = hint;
+    showHint(hint);
     TD.playSound("wrong");
     btn.classList.remove("wiggle"); void btn.offsetWidth;
     btn.classList.add("wiggle");
@@ -235,25 +262,29 @@
 
   function chooseWord(value, btn) {
     if (phase !== "ask") return;
-    TD.speak(value);
     if (value !== word) {
+      TD.speak(value);   /* 오답 피드백으로만 읽어 준다 (정답 때는 효과음 뒤에 한 번만) */
       wrong(btn, "다시 들어봐요 🔍 🔊를 눌러 소리를 들어봐요");
       return;
     }
+    hideHint();
     btn.classList.add("correct");
     finish();
   }
 
   function chooseSyllable(ch, btn) {
     if (phase !== "ask") return;
-    TD.speak(ch);
     if (ch !== word[buildStep]) {
-      wrong(btn, "다시 들어봐요 🔍 " + word + "의 " + (buildStep + 1) + "번째 글자예요");
+      TD.speak(ch);
+      wrong(btn, (mode === "hear" ? "다시 들어봐요 🔍 " : "다시 봐봐요 🔍 ") +
+        word + "의 " + (buildStep + 1) + "번째 글자예요");
       return;
     }
     btn.classList.add("used");
     buildStep++;
-    if (buildStep >= word.length) { finish(); return; }
+    /* 마지막 글자까지 맞추면 finish()가 효과음 뒤 낱말을 한 번만 읽는다 */
+    if (buildStep >= word.length) { hideHint(); finish(); return; }
+    TD.speak(ch);
     buildPrompt(false);
     msgEl.textContent = "좋아요! 다음 글자는 뭐예요?";
     TD.playSound("tap");
@@ -261,11 +292,13 @@
 
   function newProblem() {
     turn++;
-    mode = turn % 2 === 1 ? "hear" : "build";
+    /* 소리 꺼짐: 듣기 문제 대신 글자 차례로 만들기(시각 유형)로 자동 전환 */
+    mode = (turn % 2 === 1 && TD.settings.soundOn) ? "hear" : "build";
     pickWord();
     phase = "ask";
     retries = 0;
     buildStep = 0;
+    hideHint();
     stampEl.classList.remove("show");
     nextBtn.classList.remove("show");
     choicesEl.classList.remove("hide");
@@ -276,13 +309,26 @@
       setTimeout(function () { TD.speak(word); }, 350);
     } else {
       showBuildChoices();
-      msgEl.textContent = "글자를 차례로 눌러 낱말을 만들어봐요";
+      /* 소리 꺼짐: 만들 낱말을 글자로 보여 줘 소리 없이도 풀 수 있게 */
+      msgEl.textContent = TD.settings.soundOn
+        ? "글자를 차례로 눌러 낱말을 만들어봐요"
+        : "글자를 차례로 눌러 '" + word + "'를 만들어봐요";
       setTimeout(function () { TD.speak(word); }, 350);
     }
   }
 
+  /* 소리 켜기/끄기 변경 감지: 듣기↔만들기 유형을 다시 골라 문제를 새로 낸다 */
+  var lastSoundOn = TD.settings.soundOn;
+  function syncSoundMode() {
+    if (TD.settings.soundOn === lastSoundOn) return;
+    lastSoundOn = TD.settings.soundOn;
+    lastWord = "";
+    newProblem();
+  }
+  document.addEventListener("click", function () { setTimeout(syncSoundMode, 0); });
+
   nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
-  TD.init({ onSettingsChanged: function () { lastWord = ""; newProblem(); } });
+  TD.init({ onSettingsChanged: function () { lastSoundOn = TD.settings.soundOn; lastWord = ""; newProblem(); } });
   newProblem();
 })();
 </script>

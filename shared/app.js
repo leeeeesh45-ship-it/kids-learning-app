@@ -134,10 +134,38 @@
   }
 
 
-  /* ---------- 음성 읽어주기 (태블릿 기본 TTS, 오프라인) ----------
-     소리 토글을 따르고, 한국어 음성이 있으면 골라 쓴다. 국어 단원에서 사용. */
-  function speak(text) {
-    if (!settings.soundOn || !text) return;
+  /* ---------- 음성 읽어주기 ----------
+     우선순위: shared/audio-map.js의 밝은 선생님(ko-kr-assistant-3) MP3 → 미등록·재생 실패 시에만
+     태블릿 기본 TTS(speechSynthesis, ko-KR, 오프라인)로 폴백. 소리 토글을 따르고,
+     새로 읽을 때는 이전에 재생 중이던 MP3/TTS를 즉시 멈춘다. 국어 단원에서 사용. */
+  var currentAudio = null;  /* 지금 재생 중인 MP3 Audio 객체 */
+  var speakToken = 0;       /* 이전 요청의 늦은 폴백이 새 재생을 덮지 않게 하는 번호표 */
+  function stopSpeaking() {
+    speakToken++;
+    if (currentAudio) {
+      try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) { /* 무시 */ }
+      currentAudio = null;
+    }
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+  }
+  function audioBase() {
+    /* korean/*.html·math/*.html은 한 단계 아래(../), 루트 index.html은 그대로 */
+    var p = location.pathname || "";
+    if (/\/korean\/[^\/]*$/.test(p) || /\/math\/[^\/]*$/.test(p)) return "../";
+    return "";
+  }
+  function audioPathFor(text) {
+    var map = window.TD_AUDIO_MAP;
+    if (!map) return "";
+    var key = String(text);
+    if (map[key]) return map[key];
+    /* 문장부호(.)가 붙거나 빠진 키도 호환 */
+    var stripped = key.replace(/[\s.!?~]+$/g, "");
+    if (stripped && map[stripped]) return map[stripped];
+    if (map[key + "."]) return map[key + "."];
+    return "";
+  }
+  function deviceSpeak(text) {
     try {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
@@ -150,6 +178,29 @@
       }
       window.speechSynthesis.speak(u);
     } catch (e) { /* 음성 실패 무시 */ }
+  }
+  function speak(text) {
+    if (!settings.soundOn || !text) return;
+    stopSpeaking();
+    var token = speakToken;
+    var rel = audioPathFor(text);
+    if (rel && typeof Audio !== "undefined") {
+      try {
+        var el = new Audio(audioBase() + rel);
+        currentAudio = el;
+        el.addEventListener("ended", function () { if (currentAudio === el) currentAudio = null; });
+        var p = el.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(function () {
+            if (currentAudio === el) currentAudio = null;
+            /* 재생 실패(파일 없음·자동재생 차단) 시에만, 이 요청이 아직 최신일 때 TTS로 폴백 */
+            if (token === speakToken && settings.soundOn) deviceSpeak(text);
+          });
+        }
+        return;
+      } catch (e) { currentAudio = null; }
+    }
+    deviceSpeak(text);
   }
 
   /* ---------- 인접 숫자 3개 생성기 ----------
@@ -334,7 +385,7 @@
       settings.soundOn = !settings.soundOn;
       saveSettings();
       render();
-      if (settings.soundOn) playSound("tap");
+      if (settings.soundOn) playSound("tap"); else stopSpeaking();
     });
     render();
     return b;
@@ -441,7 +492,11 @@
     }
     function close() { modal.classList.remove("open"); }
 
-    soundBtn.addEventListener("click", function () { settings.soundOn = !settings.soundOn; renderToggles(); });
+    soundBtn.addEventListener("click", function () {
+      settings.soundOn = !settings.soundOn;
+      renderToggles();
+      if (!settings.soundOn) stopSpeaking();
+    });
     tenBtn.addEventListener("click", function () { settings.tenFrame = !settings.tenFrame; renderToggles(); });
     stickersBtn.addEventListener("click", function () {
       settings.showStickers = settings.showStickers === false ? true : false;
@@ -676,6 +731,7 @@
     exportCSV: exportCSV,
     playSound: playSound,
     speak: speak,
+    stopSpeak: stopSpeaking,
     playTap: function () { playSound("tap"); },
     sound: {
       playTap: function () { playSound("tap"); },

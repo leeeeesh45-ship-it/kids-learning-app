@@ -14,7 +14,9 @@
   .unit .num {
     position: absolute; top: 1cqw; left: 1.4cqw;
     width: max(52px, 4.2cqw); height: max(52px, 4.2cqw); border-radius: 50%;
-    background: #fffdf6; display: flex; align-items: center; justify-content: center;
+    background: #fffdf6; border: max(3px, .25cqw) solid #ffffff;
+    box-shadow: 0 .3cqw 0 rgba(90,70,50,.14), 0 .5cqw 1cqw rgba(40,65,75,.16);
+    display: flex; align-items: center; justify-content: center;
     font-size: max(28px, 2.6cqw); font-weight: 900;
   }
   .k1 { background: linear-gradient(180deg, #ffe3e3, #ffc9c9); }
@@ -63,7 +65,7 @@
     <div class="msg" id="msg">하고 싶은 놀이를 골라봐요</div>
   </main>
 </div>
-<script src="../shared/app.js"></script>
+<script src="../shared/app.js?v=20261231a"></script>
 <script>
   TD.init();
 </script>

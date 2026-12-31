@@ -64,6 +64,15 @@
   .choice:nth-child(2) { background: #fff3d6; }
   .choice:nth-child(3) { background: #d8f0d0; }
   .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+  /* 오답 힌트: 질문(msg)을 그대로 둔 채 아래 보조 안내로 잠깐 보여 준다 */
+  .hint {
+    min-height: max(40px, 4cqw); display: flex; align-items: center; justify-content: center;
+    border-radius: 999px; padding: .4cqw 1.6cqw; text-align: center;
+    font-size: max(26px, 2.4cqw); font-weight: 800; color: #c0392b;
+    opacity: 0; transition: opacity .2s;
+  }
+  .hint.show { opacity: 1; background: #fff1cc; border: .3cqw solid #ffffff;
+    box-shadow: 0 .35cqw 0 rgba(90,70,50,.12), 0 .6cqw 1.2cqw rgba(40,65,75,.14); }
 </style>
 </head>
 <body>
@@ -80,6 +89,7 @@
       <section class="board" aria-label="글자 문제">
         <div class="msg" id="msg">자음과 모음을 합치면 어떤 글자예요?</div>
         <div class="prompt" id="prompt"></div>
+        <div class="hint" id="hint" role="status" aria-live="polite"></div>
         <div class="stamp" id="stamp">✓</div>
       </section>
       <div class="action-row">
@@ -89,14 +99,15 @@
     </div>
   </main>
 </div>
-<script src="../shared/app.js"></script>
+<script src="../shared/audio-map.js?v=20261231a"></script>
+<script src="../shared/app.js?v=20261231a"></script>
 <script>
 (function () {
   "use strict";
   /* 받침 없는 글자만: 초성 14 × 중성 10 (쌍자음·겹모음 제외) */
   var INITIALS = ["ㄱ","ㄴ","ㄷ","ㄹ","ㅁ","ㅂ","ㅅ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
   var INITIAL_NAMES = ["기역","니은","디귿","리을","미음","비읍","시옷","이응",
-    "지읏","치읓","키읔","티읕","피읖","히읗"];
+    "지읒","치읓","키읔","티읕","피읖","히읗"];
   var MEDIALS = ["ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ"];
   var MEDIAL_SOUNDS = ["아","야","어","여","오","요","우","유","으","이"];
   var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
@@ -108,12 +119,42 @@
     return String.fromCharCode(0xAC00 + (CHO_ORDER.indexOf(cho) * 21 + JUNG_ORDER.indexOf(jung)) * 28);
   }
 
+  /* 받침 유무에 따른 조사 선택: ㅅ과 ㅡ를 / ㅡ와 ㅏ를 처럼 앞 글자에 맞춰 과/와, 을/를을 고른다.
+     - 완성 글자(가~힣): (코드-0xAC00) % 28 ≠ 0 이면 받침 있음
+     - 낱자 자음(ㄱ~ㅎ): 이름(기역·니은·…·히읗)이 모두 받침으로 끝난다
+     - 낱자 모음(ㅏ~ㅣ): 이름(아·야·…)에 받침이 없다 */
+  function hasBatchim(ch) {
+    if (!ch) return false;
+    var c = ch.charCodeAt(0);
+    if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 !== 0;
+    if (c >= 0x3131 && c <= 0x314E) return true;
+    if (c >= 0x314F && c <= 0x3163) return false;
+    return false;
+  }
+  function withJosa(ch, afterConsonant, afterVowel) {
+    return ch + (hasBatchim(ch) ? afterConsonant : afterVowel);
+  }
+
   var msgEl = document.getElementById("msg");
   var promptEl = document.getElementById("prompt");
   var choicesEl = document.getElementById("choices");
   var nextBtn = document.getElementById("next");
   var starsEl = document.getElementById("stars");
   var stampEl = document.getElementById("stamp");
+  var hintEl = document.getElementById("hint");
+  var hintTimer = null;
+
+  function showHint(text) {
+    hintEl.textContent = text;
+    hintEl.classList.add("show");
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { hintEl.classList.remove("show"); hintTimer = null; }, 2800);
+  }
+  function hideHint() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    hintEl.classList.remove("show");
+    hintEl.textContent = "";
+  }
 
   var cho = "", jung = "", answer = "";
   var mode = "combine";   /* combine: 합치기, hear: 소리 듣고 고르기 */
@@ -122,7 +163,8 @@
 
   function makeProblem() {
     turn++;
-    mode = turn % 2 === 1 ? "combine" : "hear";
+    /* 소리 꺼짐: 듣기 문제 대신 자음+모음 합치기(시각 유형)로 자동 전환 */
+    mode = (turn % 2 === 0 && TD.settings.soundOn) ? "hear" : "combine";
     var guard = 0;
     do {
       cho = INITIALS[TD.randInt(0, INITIALS.length - 1)];
@@ -161,7 +203,7 @@
 
   function buildPrompt(solved) {
     promptEl.innerHTML = "";
-    if (mode === "hear" && !solved) {
+    if (mode === "hear" && !solved && TD.settings.soundOn) {
       var sp = document.createElement("button");
       sp.type = "button";
       sp.className = "speaker";
@@ -195,18 +237,19 @@
 
   function choose(value, btn) {
     if (phase !== "ask") return;
-    TD.speak(value);
     if (value !== answer) {
       retries++;
-      msgEl.textContent = mode === "combine"
-        ? "다시 봐봐요 🔍 " + cho + "와 " + jung + "를 합친 글자예요"
-        : "다시 들어봐요 🔍 🔊를 눌러 소리를 들어봐요";
+      TD.speak(value);   /* 오답 피드백으로만 읽어 준다 (정답 때는 효과음 뒤에 한 번만) */
+      showHint(mode === "combine"
+        ? "다시 봐봐요 🔍 " + withJosa(cho, "과", "와") + " " + withJosa(jung, "을", "를") + " 합친 글자예요"
+        : "다시 들어봐요 🔍 🔊를 눌러 소리를 들어봐요");
       TD.playSound("wrong");
       btn.classList.remove("wiggle"); void btn.offsetWidth;
       btn.classList.add("wiggle");
       return;
     }
     phase = "done";
+    hideHint();
     btn.classList.add("correct");
     stars++;
     starsEl.textContent = "⭐ " + stars;
@@ -216,7 +259,8 @@
     msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] +
       " " + cho + "＋" + jung + "=" + answer + "예요!";
     TD.playSound("correct");
-    setTimeout(function () { TD.speak(answer); }, 500);
+    /* 짧은 정답 효과음이 끝난 뒤 글자 소리를 한 번만 들려준다 */
+    setTimeout(function () { TD.speak(answer); }, 650);
     TD.addRecord({
       activity: "글자 알기",
       range: cho + "+" + jung + "=" + answer + " · " + (mode === "combine" ? "합치기" : "소리 듣고 고르기"),
@@ -233,19 +277,30 @@
     var list = makeProblem();
     phase = "ask";
     retries = 0;
+    hideHint();
     stampEl.classList.remove("show");
     nextBtn.classList.remove("show");
     choicesEl.classList.remove("hide");
     buildPrompt(false);
     showChoices(list);
     msgEl.textContent = mode === "combine"
-      ? cho + "와 " + jung + "를 합치면 어떤 글자예요?"
+      ? withJosa(cho, "과", "와") + " " + withJosa(jung, "을", "를") + " 합치면 어떤 글자예요?"
       : "소리를 듣고 글자를 골라봐요 🔊";
     if (mode === "hear") setTimeout(function () { TD.speak(answer); }, 350);
   }
 
+  /* 소리 켜기/끄기 변경 감지: 듣기↔합치기 유형을 다시 골라 문제를 새로 낸다 */
+  var lastSoundOn = TD.settings.soundOn;
+  function syncSoundMode() {
+    if (TD.settings.soundOn === lastSoundOn) return;
+    lastSoundOn = TD.settings.soundOn;
+    lastAnswer = "";
+    newProblem();
+  }
+  document.addEventListener("click", function () { setTimeout(syncSoundMode, 0); });
+
   nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
-  TD.init({ onSettingsChanged: function () { lastAnswer = ""; newProblem(); } });
+  TD.init({ onSettingsChanged: function () { lastSoundOn = TD.settings.soundOn; lastAnswer = ""; newProblem(); } });
   newProblem();
 })();
 </script>

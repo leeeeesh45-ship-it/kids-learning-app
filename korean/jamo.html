@@ -58,6 +58,15 @@
   .choice:nth-child(2) { background: #fff3d6; }
   .choice:nth-child(3) { background: #d8f0d0; }
   .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+  /* 오답 힌트: 질문(msg)을 그대로 둔 채 아래 보조 안내로 잠깐 보여 준다 */
+  .hint {
+    min-height: max(40px, 4cqw); display: flex; align-items: center; justify-content: center;
+    border-radius: 999px; padding: .4cqw 1.6cqw; text-align: center;
+    font-size: max(26px, 2.4cqw); font-weight: 800; color: #c0392b;
+    opacity: 0; transition: opacity .2s;
+  }
+  .hint.show { opacity: 1; background: #fff1cc; border: .3cqw solid #ffffff;
+    box-shadow: 0 .35cqw 0 rgba(90,70,50,.12), 0 .6cqw 1.2cqw rgba(40,65,75,.14); }
 </style>
 </head>
 <body>
@@ -74,6 +83,7 @@
       <section class="board" aria-label="자모음 문제">
         <div class="msg" id="msg">소리를 듣고 글자를 골라봐요</div>
         <div class="prompt" id="prompt"></div>
+        <div class="hint" id="hint" role="status" aria-live="polite"></div>
         <div class="stamp" id="stamp">✓</div>
       </section>
       <div class="action-row">
@@ -83,14 +93,15 @@
     </div>
   </main>
 </div>
-<script src="../shared/app.js"></script>
+<script src="../shared/audio-map.js?v=20261231a"></script>
+<script src="../shared/app.js?v=20261231a"></script>
 <script>
 (function () {
   "use strict";
   /* 자음 14개(읽는 이름 포함), 모음 10개 */
   var CONSONANTS = [
     ["ㄱ","기역"],["ㄴ","니은"],["ㄷ","디귿"],["ㄹ","리을"],["ㅁ","미음"],
-    ["ㅂ","비읍"],["ㅅ","시옷"],["ㅇ","이응"],["ㅈ","지읏"],["ㅊ","치읓"],
+    ["ㅂ","비읍"],["ㅅ","시옷"],["ㅇ","이응"],["ㅈ","지읒"],["ㅊ","치읓"],
     ["ㅋ","키읔"],["ㅌ","티읕"],["ㅍ","피읖"],["ㅎ","히읗"]
   ];
   var VOWELS = [
@@ -105,6 +116,20 @@
   var nextBtn = document.getElementById("next");
   var starsEl = document.getElementById("stars");
   var stampEl = document.getElementById("stamp");
+  var hintEl = document.getElementById("hint");
+  var hintTimer = null;
+
+  function showHint(text) {
+    hintEl.textContent = text;
+    hintEl.classList.add("show");
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { hintEl.classList.remove("show"); hintTimer = null; }, 2800);
+  }
+  function hideHint() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    hintEl.classList.remove("show");
+    hintEl.textContent = "";
+  }
 
   var target = null;      /* [글자, 읽는 이름] */
   var kind = "";          /* 자음 / 모음 */
@@ -115,7 +140,8 @@
 
   function makeProblem() {
     turn++;
-    mode = turn % 2 === 1 ? "hear" : "same";
+    /* 소리 꺼짐: 듣기 문제 대신 시각 유형(같은 글자 찾기)으로 자동 전환해 소리 없이도 풀 수 있게 */
+    mode = (turn % 2 === 1 && TD.settings.soundOn) ? "hear" : "same";
     var pool = Math.random() < 0.5 ? CONSONANTS : VOWELS;
     kind = pool === CONSONANTS ? "자음" : "모음";
     var guard = 0;
@@ -169,18 +195,19 @@
 
   function choose(item, btn) {
     if (phase !== "ask") return;
-    TD.speak(item[1]);
     if (item[0] !== target[0]) {
       retries++;
-      msgEl.textContent = mode === "hear"
+      TD.speak(item[1]);
+      showHint(mode === "hear"
         ? "다시 들어봐요 🔍 🔊를 눌러 소리를 들어봐요"
-        : "다시 봐봐요 🔍 위 글자와 똑같은 글자예요";
+        : "다시 봐봐요 🔍 위 글자와 똑같은 글자예요");
       TD.playSound("wrong");
       btn.classList.remove("wiggle"); void btn.offsetWidth;
       btn.classList.add("wiggle");
       return;
     }
     phase = "done";
+    hideHint();
     btn.classList.add("correct");
     var big = document.getElementById("big-letter");
     if (big) big.classList.add("solved");
@@ -191,6 +218,7 @@
     msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] +
       " " + kind + " " + target[0] + " (" + target[1] + ")예요!";
     TD.playSound("correct");
+    setTimeout(function () { TD.speak(target[1]); }, 650);
     TD.addRecord({
       activity: "자모음 알기",
       range: kind + " " + target[0] + " · " + (mode === "hear" ? "소리 듣고 고르기" : "같은 글자 찾기"),
@@ -207,6 +235,7 @@
     var list = makeProblem();
     phase = "ask";
     retries = 0;
+    hideHint();
     stampEl.classList.remove("show");
     nextBtn.classList.remove("show");
     choicesEl.classList.remove("hide");
@@ -218,8 +247,18 @@
     if (mode === "hear") setTimeout(function () { TD.speak(target[1]); }, 350);
   }
 
+  /* 소리 켜기/끄기 변경 감지: 듣기↔시각 유형을 다시 골라 문제를 새로 낸다 */
+  var lastSoundOn = TD.settings.soundOn;
+  function syncSoundMode() {
+    if (TD.settings.soundOn === lastSoundOn) return;
+    lastSoundOn = TD.settings.soundOn;
+    lastLetter = "";
+    newProblem();
+  }
+  document.addEventListener("click", function () { setTimeout(syncSoundMode, 0); });
+
   nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
-  TD.init({ onSettingsChanged: function () { lastLetter = ""; newProblem(); } });
+  TD.init({ onSettingsChanged: function () { lastSoundOn = TD.settings.soundOn; lastLetter = ""; newProblem(); } });
   newProblem();
 })();
 </script>

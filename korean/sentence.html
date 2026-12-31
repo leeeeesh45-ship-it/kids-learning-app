@@ -64,6 +64,15 @@
   .choice:nth-child(2) { background: #fff3d6; }
   .choice:nth-child(3) { background: #d8f0d0; }
   .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+  /* 오답 힌트: 질문(msg)을 그대로 둔 채 아래 보조 안내로 잠깐 보여 준다 */
+  .hint {
+    min-height: max(40px, 4cqw); display: flex; align-items: center; justify-content: center;
+    border-radius: 999px; padding: .4cqw 1.6cqw; text-align: center;
+    font-size: max(26px, 2.4cqw); font-weight: 800; color: #c0392b;
+    opacity: 0; transition: opacity .2s;
+  }
+  .hint.show { opacity: 1; background: #fff1cc; border: .3cqw solid #ffffff;
+    box-shadow: 0 .35cqw 0 rgba(90,70,50,.12), 0 .6cqw 1.2cqw rgba(40,65,75,.14); }
 </style>
 </head>
 <body>
@@ -81,6 +90,7 @@
         <div class="msg" id="msg">낱말을 눌러 소리를 들어봐요</div>
         <div class="sentence" id="sentence"></div>
         <button type="button" class="read-all" id="read-all">🔊 문장 전체 듣기</button>
+        <div class="hint" id="hint" role="status" aria-live="polite"></div>
         <div class="stamp" id="stamp">✓</div>
       </section>
       <div class="action-row">
@@ -90,24 +100,27 @@
     </div>
   </main>
 </div>
-<script src="../shared/app.js"></script>
+<script src="../shared/audio-map.js?v=20261231a"></script>
+<script src="../shared/app.js?v=20261231a"></script>
 <script>
 (function () {
   "use strict";
-  /* 짧은 문장: 받침 없는 낱말 위주. 낱말 타일을 눌러 듣고, 전체 듣기 후 이해 문제 */
+  /* 초등 1학년 국어 교과서식 짧은 문장 12개.
+     받침 없는 낱말 위주로 조사(에·를·가)와 마침표(.)를 정확히 갖춘 자연스러운 문장.
+     낱말 타일을 눌러 듣고, 전체 듣기 후 이해 문제 */
   var SENTENCES = [
-    { words: ["바다에", "가요"], q: "어디에 가요?", answer: "바다", choices: ["바다", "기차", "모자"] },
-    { words: ["우유", "마셔요"], q: "무엇을 마셔요?", answer: "우유", choices: ["우유", "사과", "바지"] },
-    { words: ["기차", "타요"], q: "무엇을 타요?", answer: "기차", choices: ["기차", "오리", "포도"] },
-    { words: ["모자", "써요"], q: "무엇을 써요?", answer: "모자", choices: ["모자", "나무", "두부"] },
-    { words: ["오리", "봐요"], q: "무엇을 봐요?", answer: "오리", choices: ["오리", "고기", "시계"] },
-    { words: ["토끼", "뛰어요"], q: "누가 뛰어요?", answer: "토끼", choices: ["토끼", "거미", "하마"] },
-    { words: ["여우", "자요"], q: "누가 자요?", answer: "여우", choices: ["여우", "사자", "개미"] },
-    { words: ["고기", "구워요"], q: "무엇을 구워요?", answer: "고기", choices: ["고기", "나비", "의자"] },
-    { words: ["포도", "사요"], q: "무엇을 사요?", answer: "포도", choices: ["포도", "파리", "머리"] },
-    { words: ["개미", "기어가요"], q: "누가 기어가요?", answer: "개미", choices: ["개미", "돼지", "소라"] },
-    { words: ["나비", "날아와요"], q: "누가 날아와요?", answer: "나비", choices: ["나비", "하마", "다리"] },
-    { words: ["사과", "나눠요"], q: "무엇을 나눠요?", answer: "사과", choices: ["사과", "미소", "바지"] }
+    { words: ["바다에", "가요."], q: "어디에 가요?", answer: "바다", choices: ["바다", "기차", "모자"] },
+    { words: ["우유를", "마셔요."], q: "무엇을 마셔요?", answer: "우유", choices: ["우유", "사과", "바지"] },
+    { words: ["기차를", "타요."], q: "무엇을 타요?", answer: "기차", choices: ["기차", "오리", "포도"] },
+    { words: ["모자를", "써요."], q: "무엇을 써요?", answer: "모자", choices: ["모자", "나무", "두부"] },
+    { words: ["오리를", "봐요."], q: "무엇을 봐요?", answer: "오리", choices: ["오리", "고기", "시계"] },
+    { words: ["토끼가", "뛰어요."], q: "누가 뛰어요?", answer: "토끼", choices: ["토끼", "거미", "하마"] },
+    { words: ["여우가", "자요."], q: "누가 자요?", answer: "여우", choices: ["여우", "사자", "개미"] },
+    { words: ["고기를", "구워요."], q: "무엇을 구워요?", answer: "고기", choices: ["고기", "나비", "의자"] },
+    { words: ["포도를", "사요."], q: "무엇을 사요?", answer: "포도", choices: ["포도", "파리", "머리"] },
+    { words: ["개미가", "기어가요."], q: "누가 기어가요?", answer: "개미", choices: ["개미", "돼지", "소라"] },
+    { words: ["나비가", "날아와요."], q: "누가 날아와요?", answer: "나비", choices: ["나비", "하마", "다리"] },
+    { words: ["사과를", "나눠요."], q: "무엇을 나눠요?", answer: "사과", choices: ["사과", "미소", "바지"] }
   ];
   var PRAISE = ["잘 읽었어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
 
@@ -118,6 +131,20 @@
   var nextBtn = document.getElementById("next");
   var starsEl = document.getElementById("stars");
   var stampEl = document.getElementById("stamp");
+  var hintEl = document.getElementById("hint");
+  var hintTimer = null;
+
+  function showHint(text) {
+    hintEl.textContent = text;
+    hintEl.classList.add("show");
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { hintEl.classList.remove("show"); hintTimer = null; }, 2800);
+  }
+  function hideHint() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    hintEl.classList.remove("show");
+    hintEl.textContent = "";
+  }
 
   var item = null;
   var phase = "read";    /* read: 낱말 눌러 듣기 -> ask: 이해 문제 -> done */
@@ -163,16 +190,18 @@
 
   function choose(value, btn) {
     if (phase !== "ask") return;
-    TD.speak(value);
     if (value !== item.answer) {
       retries++;
-      msgEl.textContent = "다시 읽어봐요 🔍 낱말을 눌러 들어봐요";
+      TD.speak(value);
+      /* 질문(msg)은 그대로 두고, 힌트만 아래 보조 안내로 잠깐 보여 준다 */
+      showHint("다시 읽어봐요 🔍 낱말을 눌러 들어보고 다시 골라봐요");
       TD.playSound("wrong");
       btn.classList.remove("wiggle"); void btn.offsetWidth;
       btn.classList.add("wiggle");
       return;
     }
     phase = "done";
+    hideHint();
     btn.classList.add("correct");
     stars++;
     starsEl.textContent = "⭐ " + stars;
@@ -209,6 +238,7 @@
     lastText = sentenceText();
     phase = "read";
     retries = 0;
+    hideHint();
     stampEl.classList.remove("show");
     nextBtn.classList.remove("show");
     choicesEl.classList.add("hide");
