@@ -230,4 +230,7 @@
 - [x] **버전 통일**: `shared/audio-map.js` `TD_AUDIO_VERSION="20261231g"` · `shared/app.js` `AUDIO_VERSION_FALLBACK="20261231g"` · 모든 HTML 스크립트 태그 23개 `?v=20261231g`(`index.html` 1 · `math/*.html` 7 · `korean/*.html` 15). 내용 변경은 `shared/audio-map.js`·`shared/app.js`(버전·주석)·문서뿐, HTML은 쿼리만.
 - [x] **`work/kor_validate.py` ERRORS: 0** — 맵↔파일 572 양방향 누락 0, manifest 572 전부 `voice: "Kore"`, 문장 타일 128 standalone 유지, 모음 21개 고정 해시(`tts-tmp/vowel-sha1-20261231f.json`) 일치, 받침 대표음 7개 고정 해시(`tts-tmp/coda-sha1-20261231g.json`) 일치, 작업 전 스냅샷 대조(변경 7·추가 0·동일 565), `FINAL_SOUNDS` 7종 대조, 모든 HTML `?v=20261231g`·이전 쿼리(`20261231a`~`f`) 0, `shared/app.js` 폴백 `20261231g`.
 - [x] **DESIGN LOCK·회귀 없음**: `shared/style.css`·`assets/todaktodak-*.png`·`assets/paper-*.png`·`korean/trace.html` 로직·`math/*` 디자인 변경 0.
-- [ ] **라이브 검증** (배포 후 기록)
+- [x] **라이브 검증** (Pages `built` 커밋 `f3f0c10`, 빌드 2026-12-31T13:41:01Z):
+  - HTTP Range `bytes=0-1023` 요청 → 7개 전부 **HTTP/2 206** `content-type: audio/mp3`, `content-range` 총량이 로컬 파일과 일치(`?v=20261231g`): `윽` `2d43ce67c46a` 3,116B · `은` `38d20ff5c827` 4,652B · `읃` `5e60b5c406c4` 3,500B · `을` `90fb063bc59b` 4,844B · `음` `b837fba05039` 5,036B · `읍` `e37bc8aa2f18` 3,116B · `응` `99dcfded2429` 3,692B.
+  - 라이브 `korean/batchim.html`: 스크립트 `audio-map.js?v=20261231g`·`app.js?v=20261231g` · 라이브 `shared/audio-map.js`: `TD_AUDIO_VERSION="20261231g"`·679키 · `shared/app.js`: `AUDIO_VERSION_FALLBACK="20261231g"`.
+- 한계: 실제 청감은 실기기 스피커로 사람이 확인 필요.
