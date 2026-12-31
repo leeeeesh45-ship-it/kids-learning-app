@@ -8,7 +8,7 @@
 - `shared/audio-map.js` — 국어 음성 사전(텍스트 → `assets/audio/kor/<hash>.mp3`) · 자모·이중모음 기호·마침표 없는 문장 별칭 포함 664키
 - `assets/audio/kor/` — MP3 음성 557개(약 3.08MB): 차분한 선생님(`ko-kr-storyteller-9`) + 모음 21개만 `Kore`
 - `math/` — 수학 6단원 메뉴, 1~6단원(수 세기·수의 순서·모으기와 가르기·더하기/빼기·10이 되는 더하기)
-- `korean/` — 국어 6단원 메뉴: 1 자모음 알기(`jamo.html`) · 2 글자 알기(`syllable.html`) · 3 낱말 놀이(`word.html`) · 4 받침 글자(`batchim.html`) · 5 받침 낱말(`batchim-word.html`) · 6 문장 읽기(`sentence.html`)
+- `korean/` — 국어 6단원 메뉴: 1 자모음 알기(`jamo.html`) · 2 글자 알기(`syllable.html`) · 3 낱말 놀이(`word.html`) · 4 받침 글자(`batchim.html`) · 5 받침 낱말(`batchim-word.html`) · 6 문장 읽기(`sentence.html`) + 점선 따라쓰기(`trace.html`, 자음·모음·글자·숫자)
 - `PLAN.md` / `QA.md` — 진행 현황과 검수 기록
 
 교사용 메뉴: 화면 오른쪽 아래 ⚙️를 2초 길게 누르기
