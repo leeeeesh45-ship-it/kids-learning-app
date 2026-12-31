@@ -187,3 +187,19 @@
 - [x] 숫자 4 대각(위→아래)→가로(왼→오)→세로(위→아래), 5 윗가로획 왼→오, 9 위 원 반시계→아래 세로 꼬리.
 - [x] 하단 버튼 한 줄: @media(max-width:900px)를 스타일 맨 뒤로 이동, white-space:nowrap, 폰트·패딩 축소, padding-right 5.8→4.4cqw(⚙️ 겹침은 .play 아래 여백으로 유지).
 - [x] JS 문법 검사 통과. trace.html만 변경, 음성 파일·audio-map 변경 0.
+
+## 받침 빠진 Kore 음성 추가 9개(요청 10개) · 받침 19/43개 · ?v=20261231e (2026-12-31h, 코드 `fca2649`, GitHub Pages `built`)
+
+사용자 요청 **"음성이없어 빼는 경우가 많은데 '공'은 없으면 안되는 단어야"**에 따라 2026-12-31f에서 음성이 없어 빼 두었던 받침 항목을 되살렸다. 요청 10개 중 `책`은 문장 보기 낱말(choice-word `62cc8ca815d0.mp3`)로 이미 있어 새로 만들지 않았고, 나머지 **9개**(`응`·`내`·`일`·`채`·`감`·`소풍`·`수영`·`단풍`·`아침`)를 `--voice Kore`로 생성했다. 매니페스트 사본 `downloads/korean-qa-20261231e/kor-audio-manifest.json`, 스크린샷 `downloads/korean-qa-20261231e/batchim-word-naeil-20261231e-2026-12-31-220229.png`.
+
+- [x] **새 MP3 9개 생성·후처리**: `speech "<텍스트>" --voice Kore` 항목별 개별 호출(병렬 8, `tts-tmp/raw-kore/<sha1>.mp3`) → 2026-12-31d와 같은 후처리(에너지 −45dB 바깥 앞뒤 무음만 정리: 앞 0.02s·뒤 0.06s 여유, fade-in 8ms/fade-out 30ms → `highpass=f=85` → `loudnorm` 2-pass `I=-16:TP=-1.5:LRA=11` → 64k/24kHz/mono). 결과: 응 `99dcfded2429` 0.44s/4,268B/−16.4 LUFS · 내 `4bae11e11f05` 0.55s/5,036B/−16.4 · 일 `06cf3e90de6e` 0.49s/4,652B/−16.3 · 채 `8d2904814555` 0.40s/3,884B/−16.2 · 감 `3dc903222d1b` 0.53s/5,036B/−16.4 · 소풍 `384d729d1857` 0.69s/6,188B/−19.1 · 수영 `5b3610d329fa` 0.58s/5,420B/−16.3 · 단풍 `208085a9534e` 0.73s/6,572B/−19.1 · 아침 `b175acc377e7` 0.82s/7,340B/−16.8. 전부 `voice: "Kore"` · `cat: "batchim-extra"` · mp3/24000Hz/mono/64k. 기존 557개 MP3는 작업 전후 sha1 557/557 동일(`tts-tmp/kor-sha1-before-20261231e.json` 대조, 재인코딩 0).
+- [x] **`shared/audio-map.js` 673키** = 항목 566(기존 557 + batchim-extra 9) + 별칭 107. `TD_AUDIO_VERSION="20261231e"`, `TD_AUDIO_VOICE="Kore"`. MP3 566개 합계 4,008,712바이트(약 3.82MB), 총 451.1초. `work/kor_validate.py` **ERRORS: 0** — 맵↔파일 566 양방향 누락 0, manifest 566 전부 `voice: "Kore"`, 문장 타일 128 standalone 유지, 모음 21개 해시 유지, 받침 19개 조합 일치, `FINAL_SOUNDS["ㅇ"]="응"`, batchim-word WORDS 43·FIND_WORDS 26(전부 받침 1개, 비받침 글자 키 존재), 모든 HTML `?v=20261231e`.
+- [x] **`korean/batchim.html`**: `ITEMS` 17→**19개** — `가+ㅁ=감`(맨 앞), `채+ㄱ=책`(`집`과 `풀` 사이) 추가, `고+ㅇ=공`·`바+ㅇ=방` 유지. `FINAL_SOUNDS` `"ㅇ":"이응"` → `"ㅇ":"응"`(주석도 실제대로). 부제 `고+ㅇ 받침 글자` 그대로.
+- [x] **`korean/batchim-word.html`**: `WORDS` 39→**43개**(`소풍`·`수영`·`단풍`·`아침` 끝에 추가), `FIND_WORDS` 22→**26개**(`내일` — `내`·`일` 음성 추가로 찾기 유형에 복귀; `소풍`·`수영`·`아침`도 받침 글자 1개라 포함, `단풍`은 받침 2개(단·풍)라 듣기 유형에만 사용).
+- [x] **캐시 쿼리 `?v=20261231e` 통일**: HTML 스크립트 태그 23개 전부(`index.html` 1 · `math/*.html` 7 · `korean/*.html` 15). `trace.html`은 쿼리 2줄만 변경(뮤즈의 `f75b31b` 재검수 내용 위에 rebase, 내용 변경 0). `shared/app.js`는 `AUDIO_VERSION_FALLBACK="20261231e"`·주석만. 이전 쿼리(`20261231a~d`) 0건.
+- [x] **라이브 검증** (Pages `built` 커밋 `fca2649`, 빌드 2026-12-31T13:01:09Z):
+  - HTTP Range `bytes=0-1023` 요청 → 10개 전부 **HTTP/2 206** `content-type: audio/mp3`, `content-range` 총량 로컬 파일과 일치: `응` `.../4268` · `내` `.../5036` · `일` `.../4652` · `채` `.../3884` · `감` `.../5036` · `소풍` `.../6188` · `수영` `.../5420` · `단풍` `.../6572` · `아침` `.../7340` · `책` `.../3884`.
+  - `batchim.html` 라이브: `TD_AUDIO_VERSION="20261231e"` · `TD_AUDIO_MAP` 673키 · 스크립트 `audio-map.js?v=20261231e`·`app.js?v=20261231e` · `바+ㅇ=?` 문제에서 받침 `ㅇ` 타일 클릭 → `assets/audio/kor/99dcfded2429.mp3?v=20261231e`(응) 재생 확인.
+  - `batchim-word.html` 라이브: 받침 글자 찾기에서 `내일` 문제 → 받침 없는 `내` 클릭(오답 안내 `받침은 글자 아래에 붙어 있어요`) → `4bae11e11f05.mp3?v=20261231e`(내) 재생, `일` 클릭 → `맞았어요! ⭐ 내일이에요!` · 650ms 뒤 `내일` MP3 재생(`ad95f2b6dcc7.mp3?v=20261231e`)·⭐ 증가 확인.
+- [x] **DESIGN LOCK·회귀 없음**: `shared/style.css`·`assets/*.png`·`assets/paper-*.png`·`assets/todaktodak-*.png` 변경 0. 내용 변경은 `korean/batchim.html`·`korean/batchim-word.html`·`shared/audio-map.js`·`shared/app.js`(폴백·주석)·`README.md`·`PLAN.md`·`QA.md`뿐이고 나머지 HTML은 `?v=` 쿼리만. `work/kor_content.py`(`BATCHIM_EXTRA`)·`work/kor_tts_gen.py`(build_items)·`work/kor_audio_map.py`·`work/kor_validate.py` 갱신.
+- 한계: `소풍`·`단풍`은 피크 상한(−1.5 dBTP)에 걸려 −19.1 LUFS로 다른 항목보다 조금 작게 들릴 수 있음(기존 긴 낱말과 같은 현상). 실제 청감은 실기기 스피커로 사람이 확인 필요.
