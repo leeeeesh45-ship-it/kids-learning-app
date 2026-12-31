@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>글자 알기 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
+    background: rgba(255,248,230,.94); border: .3cqw solid #ffffff; border-radius: 999px;
+    padding: .5cqw 1.8cqw; box-shadow: 0 .5cqw 1.4cqw rgba(122,84,40,.16); }
+  .play { flex: 1; display: flex; flex-direction: column; gap: 1.4cqw;
+    margin-top: 1.4cqw; min-height: 0; }
+  .board {
+    position: relative; flex: 1; min-height: 0;
+    background: #fffdf6; border: .6cqw solid #ffffff; border-radius: 3cqw;
+    box-shadow: 0 1cqw 2.6cqw rgba(122,84,40,.20), inset 0 0 0 .5cqw #fdf0d5;
+    padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; gap: 1.1cqw;
+  }
+  .board .stamp { right: 2cqw; top: 1.2cqw; }
+  .prompt { flex: 1; min-height: 0; display: flex; align-items: center;
+    justify-content: center; gap: 1.6cqw; }
+  .tile {
+    min-width: 22cqw; min-height: max(140px, 16cqw); border-radius: 3cqw;
+    border: .55cqw solid #ffffff; cursor: pointer; font-family: inherit;
+    font-size: max(110px, 12cqw); font-weight: 900;
+    box-shadow: 0 .7cqw 1.8cqw rgba(122,84,40,.16), inset 0 0 0 .6cqw rgba(255,255,255,.55);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tile.consonant { background: #ffe3e3; color: #c0392b; }
+  .tile.vowel { background: #dcefff; color: #2e6db4; }
+  .tile.answer { background: #eef6ff; border: .55cqw dashed #8fc1ee; color: #8fc1ee; }
+  .tile.answer.solved { background: #c8e6c9; border: .55cqw solid #43a047; color: #2e7d32; }
+  .tile:active { transform: translateY(.25cqw); }
+  .op-sign { font-size: max(64px, 6.4cqw); font-weight: 900; color: #e08a3c;
+    text-shadow: 0 .3cqw 0 #ffffff; line-height: 1; }
+  .speaker {
+    min-width: max(110px, 11cqw); min-height: max(110px, 11cqw); border-radius: 50%;
+    border: .55cqw solid #ffffff; background: #ffe3e3; cursor: pointer;
+    font-size: max(64px, 6.4cqw);
+    box-shadow: 0 .7cqw 1.8cqw rgba(122,84,40,.18);
+  }
+  .speaker:active { transform: translateY(.25cqw); }
+  .action-row { min-height: max(100px, 10cqw); display: flex; align-items: center;
+    justify-content: center; gap: 1.6cqw; }
+  .next-btn {
+    display: none; min-width: 36cqw; min-height: max(80px, 7.2cqw);
+    border-radius: 999px; cursor: pointer; border: .5cqw solid #ffffff;
+    background: #66bb6a; color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900;
+    box-shadow: 0 .8cqw 1.8cqw rgba(70,130,70,.32);
+  }
+  .next-btn.show { display: block; }
+  .choices { display: flex; gap: 1.6cqw; justify-content: center; }
+  .choices.hide { display: none; }
+  .choice {
+    flex: 0 0 24cqw; min-height: max(100px, 10cqw); border-radius: 2.4cqw; cursor: pointer;
+    border: .5cqw solid #ffffff; font-family: inherit;
+    font-size: max(72px, 7.2cqw); font-weight: 900; color: #5d3d1e;
+    box-shadow: 0 .7cqw 1.6cqw rgba(122,84,40,.20);
+  }
+  .choice:active { transform: translateY(.25cqw); }
+  .choice:nth-child(1) { background: #ffd9e3; }
+  .choice:nth-child(2) { background: #fff3d6; }
+  .choice:nth-child(3) { background: #d8f0d0; }
+  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="index.html">◀ 국어 메뉴</a>
+      <span class="title-pill">ㄱ+ㅏ=가 글자 알기</span>
+      <span class="spacer"></span>
+      <span class="stars" id="stars">⭐ 0</span>
+      <span data-sound-slot></span>
+    </div>
+    <div class="play">
+      <section class="board" aria-label="글자 문제">
+        <div class="msg" id="msg">자음과 모음을 합치면 어떤 글자예요?</div>
+        <div class="prompt" id="prompt"></div>
+        <div class="stamp" id="stamp">✓</div>
+      </section>
+      <div class="action-row">
+        <div class="choices" id="choices" aria-label="글자 고르기"></div>
+        <button type="button" class="next-btn" id="next">다음 문제 ▶</button>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../shared/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  /* 받침 없는 글자만: 초성 14 × 중성 10 (쌍자음·겹모음 제외) */
+  var INITIALS = ["ㄱ","ㄴ","ㄷ","ㄹ","ㅁ","ㅂ","ㅅ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+  var INITIAL_NAMES = ["기역","니은","디귿","리을","미음","비읍","시옷","이응",
+    "지읏","치읓","키읔","티읕","피읖","히읗"];
+  var MEDIALS = ["ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ"];
+  var MEDIAL_SOUNDS = ["아","야","어","여","오","요","우","유","으","이"];
+  var PRAISE = ["잘했어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
+
+  /* 유니코드 조합: 가 = 0xAC00 + (초성순서×21 + 중성순서)×28, 받침 없음 */
+  var CHO_ORDER = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+  var JUNG_ORDER = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+  function compose(cho, jung) {
+    return String.fromCharCode(0xAC00 + (CHO_ORDER.indexOf(cho) * 21 + JUNG_ORDER.indexOf(jung)) * 28);
+  }
+
+  var msgEl = document.getElementById("msg");
+  var promptEl = document.getElementById("prompt");
+  var choicesEl = document.getElementById("choices");
+  var nextBtn = document.getElementById("next");
+  var starsEl = document.getElementById("stars");
+  var stampEl = document.getElementById("stamp");
+
+  var cho = "", jung = "", answer = "";
+  var mode = "combine";   /* combine: 합치기, hear: 소리 듣고 고르기 */
+  var phase = "ask";
+  var retries = 0, stars = 0, lastAnswer = "", turn = 0, lastPos = -1;
+
+  function makeProblem() {
+    turn++;
+    mode = turn % 2 === 1 ? "combine" : "hear";
+    var guard = 0;
+    do {
+      cho = INITIALS[TD.randInt(0, INITIALS.length - 1)];
+      jung = MEDIALS[TD.randInt(0, MEDIALS.length - 1)];
+      answer = compose(cho, jung);
+    } while (answer === lastAnswer && guard++ < 20);
+    lastAnswer = answer;
+    /* 오답 보기: 같은 자음+다른 모음, 같은 모음+다른 자음 (그럴듯하게) */
+    var otherJung, otherCho;
+    do { otherJung = MEDIALS[TD.randInt(0, MEDIALS.length - 1)]; } while (otherJung === jung);
+    do { otherCho = INITIALS[TD.randInt(0, INITIALS.length - 1)]; } while (otherCho === cho);
+    var list = [compose(cho, otherJung), compose(otherCho, jung), answer];
+    var positions = [0, 1, 2].filter(function (p) { return p !== lastPos; });
+    var pos = positions[TD.randInt(0, positions.length - 1)];
+    lastPos = pos;
+    list.splice(2, 1);
+    list.splice(pos, 0, answer);
+    return list;
+  }
+
+  function tile(text, cls, speakText) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "tile " + cls;
+    b.textContent = text;
+    b.addEventListener("click", function () { if (speakText) TD.speak(speakText); });
+    return b;
+  }
+  function sign(text) {
+    var d = document.createElement("div");
+    d.className = "op-sign";
+    d.textContent = text;
+    d.setAttribute("aria-hidden", "true");
+    return d;
+  }
+
+  function buildPrompt(solved) {
+    promptEl.innerHTML = "";
+    if (mode === "hear" && !solved) {
+      var sp = document.createElement("button");
+      sp.type = "button";
+      sp.className = "speaker";
+      sp.textContent = "🔊";
+      sp.setAttribute("aria-label", "소리 다시 듣기");
+      sp.addEventListener("click", function () { TD.speak(answer); });
+      promptEl.appendChild(sp);
+      return;
+    }
+    promptEl.appendChild(tile(cho, "consonant", INITIAL_NAMES[INITIALS.indexOf(cho)]));
+    promptEl.appendChild(sign("＋"));
+    promptEl.appendChild(tile(jung, "vowel", MEDIAL_SOUNDS[MEDIALS.indexOf(jung)]));
+    promptEl.appendChild(sign("="));
+    var ans = tile(solved ? answer : "?", "answer" + (solved ? " solved pop" : ""),
+      solved ? answer : null);
+    ans.id = "answer-tile";
+    promptEl.appendChild(ans);
+  }
+
+  function showChoices(list) {
+    choicesEl.innerHTML = "";
+    list.forEach(function (value) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.textContent = value;
+      btn.addEventListener("click", function () { choose(value, btn); });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function choose(value, btn) {
+    if (phase !== "ask") return;
+    TD.speak(value);
+    if (value !== answer) {
+      retries++;
+      msgEl.textContent = mode === "combine"
+        ? "다시 봐봐요 🔍 " + cho + "와 " + jung + "를 합친 글자예요"
+        : "다시 들어봐요 🔍 🔊를 눌러 소리를 들어봐요";
+      TD.playSound("wrong");
+      btn.classList.remove("wiggle"); void btn.offsetWidth;
+      btn.classList.add("wiggle");
+      return;
+    }
+    phase = "done";
+    btn.classList.add("correct");
+    stars++;
+    starsEl.textContent = "⭐ " + stars;
+    buildPrompt(true);
+    stampEl.classList.remove("show"); void stampEl.offsetWidth;
+    stampEl.classList.add("show");
+    msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] +
+      " " + cho + "＋" + jung + "=" + answer + "예요!";
+    TD.playSound("correct");
+    setTimeout(function () { TD.speak(answer); }, 500);
+    TD.addRecord({
+      activity: "글자 알기",
+      range: cho + "+" + jung + "=" + answer + " · " + (mode === "combine" ? "합치기" : "소리 듣고 고르기"),
+      total: 1,
+      firstTryCorrect: retries === 0 ? 1 : 0,
+      retries: retries,
+      completed: 1
+    });
+    choicesEl.classList.add("hide");
+    nextBtn.classList.add("show");
+  }
+
+  function newProblem() {
+    var list = makeProblem();
+    phase = "ask";
+    retries = 0;
+    stampEl.classList.remove("show");
+    nextBtn.classList.remove("show");
+    choicesEl.classList.remove("hide");
+    buildPrompt(false);
+    showChoices(list);
+    msgEl.textContent = mode === "combine"
+      ? cho + "와 " + jung + "를 합치면 어떤 글자예요?"
+      : "소리를 듣고 글자를 골라봐요 🔊";
+    if (mode === "hear") setTimeout(function () { TD.speak(answer); }, 350);
+  }
+
+  nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
+  TD.init({ onSettingsChanged: function () { lastAnswer = ""; newProblem(); } });
+  newProblem();
+})();
+</script>
+</body>
+</html>

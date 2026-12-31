@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>문장 읽기 — 토닥토닥 한글·숫자 놀이터</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  .stars { font-size: max(26px, 2.4cqw); font-weight: 900;
+    background: rgba(255,248,230,.94); border: .3cqw solid #ffffff; border-radius: 999px;
+    padding: .5cqw 1.8cqw; box-shadow: 0 .5cqw 1.4cqw rgba(122,84,40,.16); }
+  .play { flex: 1; display: flex; flex-direction: column; gap: 1.4cqw;
+    margin-top: 1.4cqw; min-height: 0; }
+  .board {
+    position: relative; flex: 1; min-height: 0;
+    background: #fffdf6; border: .6cqw solid #ffffff; border-radius: 3cqw;
+    box-shadow: 0 1cqw 2.6cqw rgba(122,84,40,.20), inset 0 0 0 .5cqw #fdf0d5;
+    padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; gap: 1.1cqw;
+  }
+  .board .stamp { right: 2cqw; top: 1.2cqw; }
+  .sentence { flex: 1; min-height: 0; display: flex; align-items: center;
+    justify-content: center; flex-wrap: wrap; gap: 1.4cqw; }
+  .word-tile {
+    min-height: max(110px, 12cqw); border-radius: 2.6cqw; cursor: pointer;
+    border: .5cqw solid #ffffff; font-family: inherit;
+    font-size: max(64px, 6.4cqw); font-weight: 900; color: #5d3d1e;
+    padding: .6cqw 2.4cqw;
+    box-shadow: 0 .7cqw 1.6cqw rgba(122,84,40,.18), inset 0 0 0 .5cqw rgba(255,255,255,.55);
+  }
+  .word-tile:nth-child(4n+1) { background: #ffd9e3; }
+  .word-tile:nth-child(4n+2) { background: #fff3d6; }
+  .word-tile:nth-child(4n+3) { background: #d8f0d0; }
+  .word-tile:nth-child(4n)   { background: #dcefff; }
+  .word-tile:active { transform: translateY(.25cqw); }
+  .word-tile.reading { outline: .6cqw solid #43a047; }
+  .read-all {
+    align-self: center; min-width: 40cqw; min-height: max(80px, 7.2cqw);
+    border-radius: 999px; cursor: pointer; border: .5cqw solid #ffffff;
+    background: #7ab3e8; color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900;
+    box-shadow: 0 .8cqw 1.8cqw rgba(70,110,160,.32);
+  }
+  .read-all:active { transform: translateY(.25cqw); }
+  .action-row { min-height: max(100px, 10cqw); display: flex; align-items: center;
+    justify-content: center; gap: 1.6cqw; }
+  .next-btn {
+    display: none; min-width: 36cqw; min-height: max(80px, 7.2cqw);
+    border-radius: 999px; cursor: pointer; border: .5cqw solid #ffffff;
+    background: #66bb6a; color: #fff; font-family: inherit;
+    font-size: max(34px, 3.2cqw); font-weight: 900;
+    box-shadow: 0 .8cqw 1.8cqw rgba(70,130,70,.32);
+  }
+  .next-btn.show { display: block; }
+  .choices { display: flex; gap: 1.6cqw; justify-content: center; }
+  .choices.hide { display: none; }
+  .choice {
+    flex: 0 0 27cqw; min-height: max(100px, 10cqw); border-radius: 2.4cqw; cursor: pointer;
+    border: .5cqw solid #ffffff; font-family: inherit;
+    font-size: max(64px, 6.4cqw); font-weight: 900; color: #5d3d1e;
+    box-shadow: 0 .7cqw 1.6cqw rgba(122,84,40,.20);
+  }
+  .choice:active { transform: translateY(.25cqw); }
+  .choice:nth-child(1) { background: #ffd9e3; }
+  .choice:nth-child(2) { background: #fff3d6; }
+  .choice:nth-child(3) { background: #d8f0d0; }
+  .choice.correct { outline: .6cqw solid #43a047; background: #c8e6c9; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="content">
+    <div class="topbar">
+      <a class="home-btn" href="index.html">◀ 국어 메뉴</a>
+      <span class="title-pill">📖 문장 읽기</span>
+      <span class="spacer"></span>
+      <span class="stars" id="stars">⭐ 0</span>
+      <span data-sound-slot></span>
+    </div>
+    <div class="play">
+      <section class="board" aria-label="문장 읽기">
+        <div class="msg" id="msg">낱말을 눌러 소리를 들어봐요</div>
+        <div class="sentence" id="sentence"></div>
+        <button type="button" class="read-all" id="read-all">🔊 문장 전체 듣기</button>
+        <div class="stamp" id="stamp">✓</div>
+      </section>
+      <div class="action-row">
+        <div class="choices" id="choices" aria-label="답 고르기"></div>
+        <button type="button" class="next-btn" id="next">다음 문장 ▶</button>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../shared/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  /* 짧은 문장: 받침 없는 낱말 위주. 낱말 타일을 눌러 듣고, 전체 듣기 후 이해 문제 */
+  var SENTENCES = [
+    { words: ["바다에", "가요"], q: "어디에 가요?", answer: "바다", choices: ["바다", "기차", "모자"] },
+    { words: ["우유", "마셔요"], q: "무엇을 마셔요?", answer: "우유", choices: ["우유", "사과", "바지"] },
+    { words: ["기차", "타요"], q: "무엇을 타요?", answer: "기차", choices: ["기차", "오리", "포도"] },
+    { words: ["모자", "써요"], q: "무엇을 써요?", answer: "모자", choices: ["모자", "나무", "두부"] },
+    { words: ["오리", "봐요"], q: "무엇을 봐요?", answer: "오리", choices: ["오리", "고기", "시계"] },
+    { words: ["토끼", "뛰어요"], q: "누가 뛰어요?", answer: "토끼", choices: ["토끼", "거미", "하마"] },
+    { words: ["여우", "자요"], q: "누가 자요?", answer: "여우", choices: ["여우", "사자", "개미"] },
+    { words: ["고기", "구워요"], q: "무엇을 구워요?", answer: "고기", choices: ["고기", "나비", "의자"] },
+    { words: ["포도", "사요"], q: "무엇을 사요?", answer: "포도", choices: ["포도", "파리", "머리"] },
+    { words: ["개미", "기어가요"], q: "누가 기어가요?", answer: "개미", choices: ["개미", "돼지", "소라"] },
+    { words: ["나비", "날아와요"], q: "누가 날아와요?", answer: "나비", choices: ["나비", "하마", "다리"] },
+    { words: ["사과", "나눠요"], q: "무엇을 나눠요?", answer: "사과", choices: ["사과", "미소", "바지"] }
+  ];
+  var PRAISE = ["잘 읽었어요! 🎉", "맞았어요! ⭐", "대단해요! 👏"];
+
+  var msgEl = document.getElementById("msg");
+  var sentenceEl = document.getElementById("sentence");
+  var readAllBtn = document.getElementById("read-all");
+  var choicesEl = document.getElementById("choices");
+  var nextBtn = document.getElementById("next");
+  var starsEl = document.getElementById("stars");
+  var stampEl = document.getElementById("stamp");
+
+  var item = null;
+  var phase = "read";    /* read: 낱말 눌러 듣기 -> ask: 이해 문제 -> done */
+  var retries = 0, stars = 0, lastText = "", lastPos = -1;
+
+  function sentenceText() { return item.words.join(" "); }
+
+  function buildSentence() {
+    sentenceEl.innerHTML = "";
+    item.words.forEach(function (w) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "word-tile";
+      btn.textContent = w;
+      btn.addEventListener("click", function () {
+        TD.speak(w);
+        btn.classList.remove("reading"); void btn.offsetWidth;
+        btn.classList.add("reading");
+        setTimeout(function () { btn.classList.remove("reading"); }, 900);
+      });
+      sentenceEl.appendChild(btn);
+    });
+  }
+
+  function showChoices() {
+    var others = item.choices.filter(function (c) { return c !== item.answer; });
+    var list = others.concat([item.answer]);
+    var positions = [0, 1, 2].filter(function (p) { return p !== lastPos; });
+    var pos = positions[TD.randInt(0, positions.length - 1)];
+    lastPos = pos;
+    list.splice(2, 1);
+    list.splice(pos, 0, item.answer);
+    choicesEl.innerHTML = "";
+    list.forEach(function (value) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.textContent = value;
+      btn.addEventListener("click", function () { choose(value, btn); });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function choose(value, btn) {
+    if (phase !== "ask") return;
+    TD.speak(value);
+    if (value !== item.answer) {
+      retries++;
+      msgEl.textContent = "다시 읽어봐요 🔍 낱말을 눌러 들어봐요";
+      TD.playSound("wrong");
+      btn.classList.remove("wiggle"); void btn.offsetWidth;
+      btn.classList.add("wiggle");
+      return;
+    }
+    phase = "done";
+    btn.classList.add("correct");
+    stars++;
+    starsEl.textContent = "⭐ " + stars;
+    stampEl.classList.remove("show"); void stampEl.offsetWidth;
+    stampEl.classList.add("show");
+    msgEl.textContent = PRAISE[TD.randInt(0, PRAISE.length - 1)] + " " + sentenceText();
+    TD.playSound("correct");
+    TD.addRecord({
+      activity: "문장 읽기",
+      range: sentenceText() + " · " + item.q,
+      total: 1,
+      firstTryCorrect: retries === 0 ? 1 : 0,
+      retries: retries,
+      completed: 1
+    });
+    choicesEl.classList.add("hide");
+    nextBtn.classList.add("show");
+  }
+
+  readAllBtn.addEventListener("click", function () {
+    TD.speak(sentenceText());
+    if (phase === "read") {
+      phase = "ask";
+      msgEl.textContent = item.q;
+      showChoices();
+      choicesEl.classList.remove("hide");
+    }
+  });
+
+  function newProblem() {
+    var guard = 0;
+    do { item = SENTENCES[TD.randInt(0, SENTENCES.length - 1)]; }
+    while (sentenceText() === lastText && guard++ < 20);
+    lastText = sentenceText();
+    phase = "read";
+    retries = 0;
+    stampEl.classList.remove("show");
+    nextBtn.classList.remove("show");
+    choicesEl.classList.add("hide");
+    choicesEl.innerHTML = "";
+    buildSentence();
+    msgEl.textContent = "낱말을 눌러 소리를 들어봐요. 다 들으면 🔊 문장 전체 듣기를 눌러요";
+  }
+
+  nextBtn.addEventListener("click", function () { TD.playSound("tap"); newProblem(); });
+  TD.init({ onSettingsChanged: function () { lastText = ""; newProblem(); } });
+  newProblem();
+})();
+</script>
+</body>
+</html>

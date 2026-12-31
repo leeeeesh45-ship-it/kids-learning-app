@@ -133,6 +133,25 @@
     tapSuppressTimer = setTimeout(function () { tapSuppressed = false; tapSuppressTimer = null; }, 800);
   }
 
+
+  /* ---------- 음성 읽어주기 (태블릿 기본 TTS, 오프라인) ----------
+     소리 토글을 따르고, 한국어 음성이 있으면 골라 쓴다. 국어 단원에서 사용. */
+  function speak(text) {
+    if (!settings.soundOn || !text) return;
+    try {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "ko-KR";
+      u.rate = 0.85;
+      var voices = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < voices.length; i++) {
+        if (voices[i].lang && voices[i].lang.indexOf("ko") === 0) { u.voice = voices[i]; break; }
+      }
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* 음성 실패 무시 */ }
+  }
+
   /* ---------- 인접 숫자 3개 생성기 ----------
      연속된 3개 숫자를 오름차순으로. 정답 위치(왼/중/오)는 무작위,
      직전 문제와 같은 위치 연속 반복 방지. 0·1·2 / 9·10·11 허용, 음수 제외. */
@@ -656,6 +675,7 @@
     getRecords: getRecords,
     exportCSV: exportCSV,
     playSound: playSound,
+    speak: speak,
     playTap: function () { playSound("tap"); },
     sound: {
       playTap: function () { playSound("tap"); },
