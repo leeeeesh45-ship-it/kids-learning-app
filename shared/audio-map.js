@@ -1,8 +1,8 @@
 /* 토닥토닥 한글·숫자 놀이터 — 국어 음성 사전 (shared/app.js TD.speak가 사용)
-   목소리: 전체 단일 목소리 Kore (모음 21개 포함 566개 항목 전부 · 문장 타일 128개도 전원 단독 녹음)
-   566개 항목 · assets/audio/kor/<hash>.mp3
+   목소리: 전체 단일 목소리 Kore (모음 21개 포함 572개 항목 전부 · 문장 타일 128개도 전원 단독 녹음)
+   572개 항목 · assets/audio/kor/<hash>.mp3
    값 경로는 사이트 루트 기준 상대 경로이며, TD.speak가 페이지 위치(korean/*.html → ../)에 맞춰 읽는다.
-   MP3 URL에는 TD_AUDIO_VERSION(?v=20261231e)이 붙어 이전 목소리 캐시를 피한다.
+   MP3 URL에는 TD_AUDIO_VERSION(?v=20261231f)이 붙어 이전 목소리 캐시를 피한다.
    별칭: 자음 기호 ㄱ~ㅎ → 기역~히읗, 모음 기호 ㅏ~ㅣ → 아~이, 이중모음 기호 ㅐ~ㅢ → 애~의, 마침표 없는 문장 → 마침표 문장과 같은 파일 */
 window.TD_AUDIO_MAP = {
   /* 자음 이름 14 (기역~히읗) — 14개 */
@@ -581,6 +581,13 @@ window.TD_AUDIO_MAP = {
   "수영": "assets/audio/kor/5b3610d329fa.mp3",
   "단풍": "assets/audio/kor/208085a9534e.mp3",
   "아침": "assets/audio/kor/b175acc377e7.mp3",
+  /* 받침 대표음 6 (2026-12-31f: 윽·은·읃·을·음·읍 — ㅇ 대표음 응은 batchim-extra에 있음) — 6개 */
+  "윽": "assets/audio/kor/2d43ce67c46a.mp3",
+  "은": "assets/audio/kor/38d20ff5c827.mp3",
+  "읃": "assets/audio/kor/5e60b5c406c4.mp3",
+  "을": "assets/audio/kor/90fb063bc59b.mp3",
+  "음": "assets/audio/kor/b837fba05039.mp3",
+  "읍": "assets/audio/kor/e37bc8aa2f18.mp3",
   /* 자음 기호 별칭 14: ㄱ → 기역 MP3 */
   "ㄱ": "assets/audio/kor/67c714efd0b3.mp3",
   "ㄴ": "assets/audio/kor/4a944dc43868.mp3",
@@ -695,4 +702,4 @@ window.TD_AUDIO_MAP = {
 };
 window.TD_AUDIO_VOICE = "Kore";
 window.TD_AUDIO_VOWEL_VOICE = "Kore";
-window.TD_AUDIO_VERSION = "20261231e";
+window.TD_AUDIO_VERSION = "20261231f";
