@@ -81,7 +81,7 @@
   - `syllable.html`: 소리 끈 상태에서 even 차례(원래 hear)도 `ㄹ과 ㅡ를 합치면 어떤 글자예요?` 합치기(자음+모음 타일).
   - `word.html`: 소리 끄면 `build`로 전환 — `글자를 차례로 눌러 '우유'를 만들어봐요`(만들 낱말 글자 표시), 스피커 버튼 숨김, 오디오 재생 0회.
 - [x] **캐시 쿼리 통일** — 모든 HTML `shared/app.js?v=20261231a`: 루트 `index.html`(1), `math/*.html`(7), `korean/*.html`(5). 국어 4개 활동 페이지에 `shared/audio-map.js?v=20261231a` 추가.
-- [x] **오답 시 질문 유지** — `sentence.html`: 오답(거미) 클릭 뒤 `#msg` 질문 `누가 뛰어요?` 그대로 유지, 아래 `#hint`에 `다시 읽어봐요 🔍 낱말을 눌러 들어보고 다시 골라봐요` 4초 표시. `jamo`·`syllable`·`word`도 힌트를 `#hint`로 분리해 질문/안내 문구 유지.
+- [x] **오답 시 질문 유지** — `sentence.html`: 오답 클릭 뒤 `#msg` 질문(`누가 뛰어요?`, `무엇을 사요?`) 그대로 유지, 아래 `#hint`에 `다시 읽어봐요 🔍 낱말을 눌러 들어보고 다시 골라봐요` 표시. MutationObserver 측정(최종본 0c216c0): `hint show` 37,680ms → `hint` 41,691ms = **4,011ms** 뒤 숨김. `syllable.html`(최종본): 질문 `ㅂ과 ㅡ를 합치면 어떤 글자예요?` 유지 + 힌트 `다시 봐봐요 🔍 ㅂ과 ㅡ를 합친 글자예요`. `jamo`(`다시 들어봐요 🔍 🔊를 눌러 소리를 들어봐요`)·`word`도 힌트를 `#hint`로 분리해 질문/안내 문구 유지.
 - [x] **음성 중복 제거** — 클릭 즉시 읽던 음성을 오답 피드백으로만 옮기고, 정답이면 짧은 정답 효과음 뒤 650ms에 한 번만 재생. 라이브 오디오 로그: `syllable` 오답 갸(1회)→정답 규(효과음 뒤 1회), `word` 정답 사과(1회), `word` 만들기 오이(`오` 선택 시 1회→`이` 선택 시 낱말 `오이` 1회만, `이` 따로 없음), `jamo` 정답 ㅍ(피읖 1회).
 - [x] **1학년 교과서 문장 12개** — 라이브 DOM에 타일 24개 전부 존재(`바다에`/`가요.` … `사과를`/`나눠요.`), 정답·보기 모두 `word.html` 30낱말 범위·중복 0·정답 1개(스크립트 검증). `토끼가 뛰어요.` 문제: 낱말 타일 `뛰어요.` 클릭 → 타일 MP3, `문장 전체 듣기` → `d00677afcf92.mp3` playing→ended(1.33s), 질문 `누가 뛰어요?`·보기 토끼/거미/하마, 정답 토끼 → `잘 읽었어요! 🎉 토끼가 뛰어요.`.
 - [x] **TD.speak MP3 우선 재생** — `jamo` 스피커 클릭 → `../assets/audio/kor/6c18e083838e.mp3`(피읖) HTTP 206·playing→ended(0.38s). `sentence` 타일 `토끼가` → `24548aa42bf9.mp3` playing→ended(0.76s). audio-map 238키 ↔ 모든 파일 존재(누락 0), 페이지에서 쓰는 음성 텍스트 238개 누락 0.
@@ -89,5 +89,5 @@
 - [x] **MP3 226개 생성** — `ko-kr-assistant-3`로 항목별 개별 호출(병렬 6) 전부 성공, ffmpeg 무음 트림+라우드니스 정규화(−16 LUFS, −1.5 dBTP). 총 0.97MB(평균 0.44s·최장 `개미가 기어가요.` 1.52s·최단 `프` 0.12s), 무음/손상 0. 구성: 자음 이름 14·모음 소리 10·낱말 30·문장 타일 24·문장 12·합성 글자 130(ㅇ+모음 10은 모음 소리와 같은 글자)·낱말 낱자 추가 6(`과·개·계·의·돼·끼`).
 - [x] **국어 메뉴 번호 배지** — `korean/index.html` `.num`에 `math/index.html`과 같은 흰 테두리 `max(3px,.25cqw)`·그림자 적용, 라이브 스크린샷 확인.
 - [x] **회귀 없음** — `math/*`·루트 `index.html`은 `app.js?v=` 쿼리만 변경, `shared/style.css`·`assets/*.png`·`assets/paper-*.png·assets/todaktodak-*.png` 변경 0(diff).
-- 스크린샷: `downloads/korean-qa-20261231/korean-fixed-jamo.png` · `korean-fixed-syllable.png` · `korean-fixed-sentence.png` · `korean-index-live.png`
+- 스크린샷: `downloads/korean-qa-20261231/korean-fixed-jamo.png`(같은 글자 찾기 화면) · `korean-fixed-syllable.png`(질문 `ㅂ과 ㅡ를 합치면 어떤 글자예요?` + 힌트 `다시 봐봐요 🔍 ㅂ과 ㅡ를 합친 글자예요`) · `korean-fixed-sentence.png`(질문 `무엇을 사요?` + 새 문장 타일 `포도를` `사요.` + 힌트) · `korean-index-live.png`(번호 배지). 힌트는 4초 뒤 사라지므로, 화면 캡처 지연 때문에 캡처용으로 같은 DOM 상태(`#hint.show`, 같은 문구)를 다시 보여 주고 찍음(표시 시간은 위 MutationObserver로 별도 확인).
 - 한계: 실제 갤럭시탭 스피커 음질과 첫 문제 자동 음성(브라우저 자동재생 정책)은 실기기 확인 필요. 헤드리스 Chrome에서 MP3 로드·재생(playing→ended)까지 확인.
