@@ -31,11 +31,16 @@ function makeIframe(name, w, h, cls, qs){
   document.body.appendChild(f);
   return f;
 }
-function load(f){
-  return new Promise(function(res){
-    if(f.contentDocument && f.contentDocument.readyState === "complete" && f.contentDocument.querySelector(".board")) return res();
-    f.addEventListener("load", function(){ setTimeout(res, 30); }, {once:true});
-  });
+async function load(f){
+  var page = f.dataset.page;
+  for(var attempt=0; attempt<4; attempt++){
+    for(var t=0; t<100; t++){
+      try{ if(f.contentDocument && f.contentDocument.querySelector(".board")){ await new Promise(function(r){setTimeout(r,40);}); return true; } }catch(e){}
+      await new Promise(function(r){setTimeout(r,100);});
+    }
+    f.src = page + ".html?qa=" + Date.now() + "&r=" + attempt;
+  }
+  return false;
 }
 
 /* ---------- forced problem builders (replicate page visuals) ---------- */
@@ -261,7 +266,8 @@ async function runAll(){
       var page = PAGES[pi];
       var f = makeIframe(page, W, H, "off");
       try{
-        await load(f);
+        var loaded = await load(f);
+        if(!loaded){ out[SN][page] = {page:page, error:"iframe load failed"}; f.remove(); document.getElementById("out").textContent = "progress " + SN + " " + page + " LOADFAIL"; continue; }
         var win = f.contentWindow, doc = f.contentDocument;
         if(SN === "390x844"){
           doc.body.classList.add("allow-portrait");
@@ -290,7 +296,8 @@ async function shotMode(){
   var page = Q.get("page") || "vertical-carry";
   var W = +(Q.get("w") || 1280), H = +(Q.get("h") || 800);
   var f = makeIframe(page, W, H, "shot");
-  await load(f);
+  var loaded = await load(f);
+  if(!loaded){ document.getElementById("out").textContent = "SHOT_LOADFAIL"; return; }
   var win = f.contentWindow, doc = f.contentDocument;
   if(W === 390){
     doc.body.classList.add("allow-portrait");
