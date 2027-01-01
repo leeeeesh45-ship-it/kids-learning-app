@@ -17,7 +17,7 @@
     position: relative; flex: 1; min-height: 0;
     background: #fffdf6; border: max(4px, .5cqw) solid #ffffff; border-radius: 3cqw;
     box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16), inset 0 0 0 .5cqw #fdf0d5;
-    padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; gap: 1.1cqw;
+    padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; gap: .8cqw;
   }
   .board .stamp { right: 2cqw; top: 1.2cqw; }
 
@@ -29,7 +29,7 @@
     border: max(4px, .45cqw) solid #ffffff;
     box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16), inset 0 0 0 .5cqw rgba(255,255,255,.6);
     display: flex; align-items: center; justify-content: center;
-    gap: 1cqw; padding: 1cqw 1.4cqw 1.2cqw;
+    gap: .7cqw; padding: .7cqw 1cqw .8cqw;
   }
   .plate.red  { background: #ffe4de; }
   .plate.blue { background: #dcefff; }
@@ -51,14 +51,14 @@
   .op-sign { align-self: center; font-size: max(64px, 6.4cqw); font-weight: 900;
     color: #d4761f; text-shadow: 0 1px 0 #fffdf6, 0 0 .4cqw #fffdf6; line-height: 1; }
   .berries { display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-    gap: .8cqw 1.2cqw; flex: 1; min-width: 0; min-height: 0; align-content: center; }
-  .berry-wrap { position: relative; width: 4.6cqw; min-width: 68px; cursor: pointer;
+    gap: .9cqw 1.2cqw; flex: 1; min-width: 0; min-height: 0; align-content: center; }
+  .berry-wrap { position: relative; width: 4.4cqw; cursor: pointer;
     touch-action: manipulation; }
   .berry-wrap img { width: 100%; display: block; pointer-events: none; object-fit: contain;
     filter: drop-shadow(0 0 1px rgba(60,50,40,.28)) drop-shadow(0 .35cqw .35cqw rgba(55,40,30,.22)); }
   .berry-wrap .count-badge {
-    position: absolute; left: -.9cqw; top: -.9cqw; z-index: 2;
-    width: max(46px, 3.6cqw); height: max(46px, 3.6cqw); border-radius: 50%;
+    position: absolute; left: -.3cqw; top: -.3cqw; z-index: 2;
+    width: max(42px, 3.4cqw); height: max(42px, 3.4cqw); border-radius: 50%;
     background: #2e9a64; color: #fff; border: max(3px, .3cqw) solid #ffffff;
     display: none; align-items: center; justify-content: center;
     font-size: max(27px, 2.5cqw); font-weight: 900;
@@ -94,7 +94,7 @@
 
   /* 식 영역: a + ? = 10 */
   .equation { display: flex; align-items: center; justify-content: center; gap: 1.8cqw;
-    min-height: max(96px, 9cqw); }
+    min-height: max(90px, 8.4cqw); }
   .eq-num { min-width: max(84px, 8.4cqw); min-height: max(84px, 8.4cqw);
     display: flex; align-items: center; justify-content: center;
     background: #fffdf6; border: max(3px, .35cqw) solid #ffffff; border-radius: 2.2cqw;
@@ -106,10 +106,10 @@
   .eq-answer { background: #f0f7ff; border: max(3px, .4cqw) dashed #8fc1ee; color: #2e6db4; }
   .eq-answer.solved { background: #c8e9cf; border: max(3px, .4cqw) solid #3f9e62; color: #1f6e3a; }
 
-  .action-row { min-height: max(84px, 8.2cqw); display: flex; align-items: center;
+  .action-row { min-height: max(70px, 7.4cqw); display: flex; align-items: center;
     justify-content: center; gap: 1.6cqw; }
   .next-btn {
-    display: none; min-width: 36cqw; min-height: max(80px, 7.2cqw);
+    display: none; min-width: 36cqw; min-height: max(68px, 7cqw);
     border-radius: 999px; cursor: pointer; border: max(4px, .4cqw) solid #ffffff;
     background: linear-gradient(180deg, #57b974, #358f56); color: #fff; font-family: inherit;
     font-size: max(34px, 3.2cqw); font-weight: 900;
@@ -119,7 +119,7 @@
   .choices { display: flex; gap: 1.6cqw; justify-content: center; }
   .choices.hide { display: none; }
   .choice {
-    flex: 0 0 22cqw; min-height: max(84px, 8.2cqw); border-radius: 2.4cqw; cursor: pointer;
+    flex: 0 0 22cqw; min-height: max(70px, 7.4cqw); border-radius: 2.4cqw; cursor: pointer;
     border: max(4px, .4cqw) solid #ffffff; font-family: inherit;
     font-size: max(50px, 5.2cqw); font-weight: 900; color: #5d3d1e;
     box-shadow: 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16);

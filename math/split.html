@@ -67,17 +67,22 @@
     display: block; width: 100%; height: 100%; object-fit: contain;
     pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none;
   }
+  /* 손가락으로 집기 쉽게 투명 히트 영역을 사방 10px 넓힘 */
+  .berry::after { content: ""; position: absolute; inset: -10px; border-radius: 20%; }
   /* 스티커 비율에 맞춘 기본 크기 (JS가 5×2 슬롯 칸에 맞게 상한을 계산해 inline 크기로 보정) */
   .berry.flower { width: 2.7cqw; height: 4.60cqw; }
   .berry.butterfly { width: 5.2cqw; height: 3.66cqw; }
   .berry.cloud { width: 5.2cqw; height: 3.64cqw; }
   .berry.sun { width: 3.3cqw; height: 3.31cqw; }
   .berry.is-dragging {
-    cursor: grabbing; z-index: 8; transition: transform .12s ease;
+    cursor: grabbing; z-index: 8; transition: none !important;
     transform: scale(1.12);
     filter: drop-shadow(0 0 2px rgba(60,50,40,.30)) drop-shadow(0 .8cqw .9cqw rgba(55,40,30,.34));
   }
   .berry.locked { cursor: default; }
+  /* 드래그 중 손가락 아래 목표 접시 강조 */
+  .zone.drop-hover { border-color: #ffd34d;
+    box-shadow: 0 0 0 max(4px, .45cqw) rgba(240,166,58,.92), 0 .45cqw 0 rgba(90,70,50,.14), 0 .8cqw 1.8cqw rgba(40,65,75,.16), inset 0 0 0 .9cqw rgba(255,214,102,.55); }
 
   .tenframe { display: none; align-items: center; gap: 1.4cqw; justify-content: center; }
   .tenframe.show { display: flex; }
@@ -365,9 +370,9 @@
     }
     return best;
   }
-  /* 접시 바운딩 박스 + 화면 기준 약 16px 여유 패딩 안이면 드롭 성공(가까운 접시 우선) */
+  /* 접시 바운딩 박스 + 화면 기준 약 30px 여유 패딩 안이면 드롭 성공(가까운 접시 우선) */
   function zoneAt(px, py) {
-    var pad = 16 / fieldScale();
+    var pad = 30 / fieldScale();
     var best = null, bestDist = Infinity;
     dropZones().forEach(function (name) {
       var z = zoneEls[name];
@@ -391,64 +396,123 @@
 
   /* ---------- 끌어다 놓기 (터치·펜·마우스 공통) ---------- */
   field.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  var active = null;   /* 진행 중인 끌기 { it, el, id, dx, dy, fromZone, fromSlot, sx, sy, moved } */
+  var TAP_SLOP = 10;   /* 화면 px: 이보다 덜 움직이고 떼면 '톡 눌러 옮기기' */
+  var lastTapTo = "";  /* 가르기에서 톡 옮길 때 좌/우 번갈아 고르기용 */
+
+  function hoverZone(zone) {
+    Object.keys(zoneEls).forEach(function (name) {
+      zoneEls[name].classList.toggle("drop-hover", name === zone);
+    });
+  }
+  function clearHover() { hoverZone(""); }
+
   function attachDrag(it) {
     var el = it.el;
-    var drag = null;
     el.addEventListener("pointerdown", function (e) {
-      if (phase !== "drag" || drag) return;
+      if (phase !== "drag" || active) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
       var s = fieldScale();
       var r = el.getBoundingClientRect();
       /* 뷰포트 픽셀 차이를 scale로 나눠 로컬 CSS 좌표로 변환 */
-      drag = { id: e.pointerId, dx: (e.clientX - r.left) / s, dy: (e.clientY - r.top) / s,
-               fromZone: it.zone, fromSlot: it.slot };
+      active = { it: it, el: el, id: e.pointerId, dx: (e.clientX - r.left) / s, dy: (e.clientY - r.top) / s,
+                 fromZone: it.zone, fromSlot: it.slot, sx: e.clientX, sy: e.clientY, moved: false };
+      /* 캡처가 실패/드롭돼도 아래 window 리스너가 계속 받는다 */
       try { el.setPointerCapture(e.pointerId); } catch (_) { /* 캡처 실패해도 계속 */ }
       el.classList.add("is-dragging");
     }, { passive: false });
-    el.addEventListener("pointermove", function (e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      e.preventDefault();
-      var fr = field.getBoundingClientRect();
-      var s = fieldScale();
-      var x = (e.clientX - fr.left) / s - drag.dx;
-      var y = (e.clientY - fr.top) / s - drag.dy;
-      x = Math.max(0, Math.min(field.offsetWidth - el.offsetWidth, x));
-      y = Math.max(0, Math.min(field.offsetHeight - el.offsetHeight, y));
-      el.style.left = x + "px";
-      el.style.top = y + "px";
-    }, { passive: false });
-    function finish(e) {
-      if (!drag) return;
-      if (e && e.pointerId != null && e.pointerId !== drag.id) return;
-      var d = drag;
-      drag = null;
-      try {
-        if (el.hasPointerCapture && el.hasPointerCapture(d.id)) el.releasePointerCapture(d.id);
-      } catch (_) { /* 무시 */ }
-      /* 아이템·접시 모두 offset*(로컬 CSS 좌표)로 비교해 scale과 무관하게 판정 */
-      var cx = el.offsetLeft + el.offsetWidth / 2;
-      var cy = el.offsetTop + el.offsetHeight / 2;
-      var target = zoneAt(cx, cy);
-      el.classList.remove("is-dragging");
-      if (target) {
-        it.zone = target;
-        var ns = nearestEmptySlot(target, cx, cy, it);
-        it.slot = ns >= 0 ? ns : freeSlot(target, it);
-      } else {
-        /* 접시 밖: 원래 슬롯으로 부드럽게 복귀 */
-        it.zone = d.fromZone;
-        it.slot = d.fromSlot;
-      }
-      place(it);
-      updateBadges();
-      TD.playSound("tap");
-      checkDragDone();
+  }
+
+  /* iOS Safari·Android WebView에서 setPointerCapture가 실패/드롭돼도
+     스티커가 손가락을 따라오도록 window에서 pointermove/up/cancel을 받는다 */
+  window.addEventListener("pointermove", function (e) {
+    if (!active || e.pointerId !== active.id) return;
+    e.preventDefault();
+    var el = active.el;
+    if (!active.moved && Math.hypot(e.clientX - active.sx, e.clientY - active.sy) > TAP_SLOP) active.moved = true;
+    if (!active.moved) return;
+    var fr = field.getBoundingClientRect();
+    var s = fieldScale();
+    var x = (e.clientX - fr.left) / s - active.dx;
+    var y = (e.clientY - fr.top) / s - active.dy;
+    x = Math.max(0, Math.min(field.offsetWidth - el.offsetWidth, x));
+    y = Math.max(0, Math.min(field.offsetHeight - el.offsetHeight, y));
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    hoverZone(zoneAt(el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2));
+  }, { passive: false });
+
+  function finishDrag(e) {
+    if (!active) return;
+    if (e && e.pointerId != null && e.pointerId !== active.id) return;
+    var d = active;
+    var el = d.el, it = d.it;
+    active = null;
+    clearHover();
+    try {
+      if (el.hasPointerCapture && el.hasPointerCapture(d.id)) el.releasePointerCapture(d.id);
+    } catch (_) { /* 무시 */ }
+    el.classList.remove("is-dragging");
+    /* 거의 안 움직였으면 '톡 눌러 옮기기'(보조 경로) */
+    if (!d.moved) { tapMove(it); return; }
+    /* 아이템·접시 모두 offset*(로컬 CSS 좌표)로 비교해 scale과 무관하게 판정 */
+    var cx = el.offsetLeft + el.offsetWidth / 2;
+    var cy = el.offsetTop + el.offsetHeight / 2;
+    var target = zoneAt(cx, cy);
+    if (target) {
+      it.zone = target;
+      var ns = nearestEmptySlot(target, cx, cy, it);
+      it.slot = ns >= 0 ? ns : freeSlot(target, it);
+    } else {
+      /* 접시 밖: 원래 슬롯으로 부드럽게 복귀 */
+      it.zone = d.fromZone;
+      it.slot = d.fromSlot;
     }
-    el.addEventListener("pointerup", finish);
-    el.addEventListener("pointercancel", finish);
-    /* 캡처가 예기치 않게 풀려도 드래그 상태가 남지 않게 */
-    el.addEventListener("lostpointercapture", finish);
+    place(it);
+    updateBadges();
+    TD.playSound("tap");
+    checkDragDone();
+  }
+  window.addEventListener("pointerup", finishDrag, { passive: false });
+  window.addEventListener("pointercancel", finishDrag);
+  /* 캡처가 예기치 않게 풀렸는데 pointerup이 오지 않은 경우만 보조 복구 */
+  window.addEventListener("lostpointercapture", function (e) {
+    if (active && e.target === active.el) finishDrag(e);
+  }, true);
+
+  /* 톡 눌러 옮기기: 드래그가 어려워도 탭 한 번으로 다음 접시로 옮긴다
+     가르기 - 위 접시: 덜 찬 쪽(같으면 좌/우 번갈아), 좌↔우: 반대쪽 접시로
+     모으기 - 바구니: 아래 합치기 접시로, 합치기 접시: 덜 찬 바구니로 되돌리기 */
+  function tapMove(it) {
+    if (phase !== "drag") return;
+    var from = it.zone, to = "";
+    if (mode === "split") {
+      if (from === "src") {
+        var l = countIn("left"), r = countIn("right");
+        if (l < r) to = "left";
+        else if (r < l) to = "right";
+        else to = lastTapTo === "left" ? "right" : "left";
+        lastTapTo = to;
+      } else if (from === "left") {
+        to = "right";
+      } else if (from === "right") {
+        to = "left";
+      }
+    } else {
+      if (from === "center") {
+        to = countIn("basket-l") <= countIn("basket-r") ? "basket-l" : "basket-r";
+      } else {
+        to = "center";
+      }
+    }
+    if (!to || !zoneEls[to]) return;
+    it.zone = to;
+    it.slot = freeSlot(to, it);
+    place(it);
+    updateBadges();
+    TD.playSound("tap");
+    checkDragDone();
   }
 
   function checkDragDone() {
