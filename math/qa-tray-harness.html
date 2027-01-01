@@ -116,11 +116,7 @@ function forceVisual(win, page, c){
 
 /* ---------- geometry ---------- */
 // signed distance from point to rounded-rect inner edge (inner edge = model border box minus border width; radius = radius - border)
-function innerSD(model, px, py){
-  var cs = model.ownerDocument.defaultView.getComputedStyle(model);
-  var mr = model.getBoundingClientRect();
-  var bw = parseFloat(cs.borderTopWidth)||0;
-  var rad = parseFloat(cs.borderTopLeftRadius)||0;
+function innerSD(mr, bw, rad, px, py){
   var x0 = mr.left+bw, y0 = mr.top+bw, x1 = mr.right-bw, y1 = mr.bottom-bw;
   var Ri = Math.max(0, rad-bw);
   var hw = (x1-x0)/2, hh = (y1-y0)/2, cx = (x0+x1)/2, cy = (y0+y1)/2;
@@ -139,17 +135,19 @@ function readMetrics(win){
   var visPoke = 0;
   models.forEach(function(m){
     var cs = win.getComputedStyle(m), mr = R(m);
-    var bw = parseFloat(cs.borderTopWidth)||0;
-    var padT = parseFloat(cs.paddingTop)||0, padB = parseFloat(cs.paddingBottom)||0, padL = parseFloat(cs.paddingLeft)||0, padR = parseFloat(cs.paddingRight)||0;
-    var rad = parseFloat(cs.borderTopLeftRadius)||0;
-    var scale = mr.width / (m.offsetWidth || mr.width || 1); // visual scale (portrait-fit < 1)
+    var bwL = parseFloat(cs.borderTopWidth)||0;
+    var padTL = parseFloat(cs.paddingTop)||0, padBL = parseFloat(cs.paddingBottom)||0, padLL = parseFloat(cs.paddingLeft)||0, padRL = parseFloat(cs.paddingRight)||0;
+    var radL = parseFloat(cs.borderTopLeftRadius)||0;
+    var layoutW = parseFloat(cs.width) || (mr.width || 1);
+    var scale = mr.width / layoutW; // visual scale (portrait-fit < 1)
+    var bw = bwL*scale, rad = radL*scale;
+    var padT = padTL*scale, padB = padBL*scale, padL = padLL*scale, padR = padRL*scale;
     var blocks = [].slice.call(m.querySelectorAll(".one,.bar .unit"));
     var minClear = 1e9, pokeOuter = -1e9, insidePadBox = -1e9;
-    var minClearPad = 1e9;
     blocks.forEach(function(b){
       var br = R(b);
       [[br.left,br.top],[br.right,br.top],[br.left,br.bottom],[br.right,br.bottom]].forEach(function(pt){
-        var sd = innerSD(m, pt[0], pt[1]);
+        var sd = innerSD(mr, bw, rad, pt[0], pt[1]);
         if(sd < minClear) minClear = sd;
       });
       pokeOuter = Math.max(pokeOuter, mr.left-br.left, br.right-mr.right, mr.top-br.top, br.bottom-mr.bottom);
@@ -171,9 +169,10 @@ function readMetrics(win){
       var hasLine = af && af.content && af.content !== "none" && af.content !== "normal";
       var line = null;
       if(hasLine){
-        var lh = parseFloat(af.height)||0, lw = parseFloat(af.width)||0, lb = parseFloat(af.bottom)||0;
-        var lineBottom = cr.bottom - lb;      // visual px (bottom is unscaled? bottom computed in layout px; cr in visual px)
-        var lineTop = lineBottom - lh*scale;
+        var lhL = parseFloat(af.height)||0, lwL = parseFloat(af.width)||0, lbL = parseFloat(af.bottom)||0;
+        var lh = lhL*scale, lw = lwL*scale, lb = lbL*scale;
+        var lineBottom = cr.bottom - lb;      // visual px
+        var lineTop = lineBottom - lh;
         var center = (lineBottom+lineTop)/2;
         // blocks sorted by bottom desc → #5 and #6 from bottom
         var sorted = cn.slice().sort(function(a,b){return R(b).top - R(a).top;});
@@ -181,7 +180,7 @@ function readMetrics(win){
         var b6 = sorted[5] ? R(sorted[5]) : null;   // 6th from bottom
         var between = null;
         if(b5 && b6) between = (center <= b5.top + 0.75 && center >= b6.bottom - 0.75);
-        line = {has:true, w:fx(lw*scale), h:fx(lh*scale), wOver:fx(lw - parseFloat(win.getComputedStyle(cn[0]||c).width||0)),
+        line = {has:true, w:fx(lw), h:fx(lh), wOver:fx(lwL - parseFloat(win.getComputedStyle(cn[0]||c).width||0)),
           between:between, center:fx(center), b5top: b5?fx(b5.top):null, b6bot: b6?fx(b6.bottom):null,
           bg:af.backgroundColor, color:af.backgroundColor};
       }
@@ -191,7 +190,7 @@ function readMetrics(win){
     var cw = function(el){ return el ? parseFloat(win.getComputedStyle(el).width) : null; };
     out.push({
       mw: fx(mr.width), mh: fx(mr.height), radius: fx(rad), radiusCss: cs.borderTopLeftRadius,
-      pad: [fx(padT), fx(padR), fx(padB), fx(padL)], bw: fx(bw), scale: fx(scale),
+      pad: [fx(padT), fx(padR), fx(padB), fx(padL)], bw: fx(bw), scale: fx(scale*1000)/1000,
       blocks: blocks.length, ones: ones.length, bars: m.querySelectorAll(".bar").length,
       cols: colInfo,
       minClear: minClear===null?null:fx(minClear), pokeOuter: pokeOuter===null?null:fx(pokeOuter),
