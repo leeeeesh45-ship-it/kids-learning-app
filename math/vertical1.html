@@ -30,42 +30,48 @@
   .eq-answer.solved{background:#c8e9cf;border:max(3px,.4cqw) solid #3f9e62;color:#1f6e3a}
   .eq-note{font-size:max(30px,3cqw);font-weight:900;color:#2e6db4}
   /* 세로셈: 십의 자리(파랑)·일의 자리(장미) 배경색 고정 */
-  .vert{display:grid;grid-template-columns:max(64px,6cqw) repeat(2,max(92px,9.2cqw));gap:.7cqw;align-items:center;justify-content:center}
-  .vcell{min-height:max(72px,7.4cqw);display:flex;align-items:center;justify-content:center;border:max(3px,.35cqw) solid #fff;border-radius:1.8cqw;font-size:max(56px,5.8cqw);font-weight:900;color:#5d3d1e;box-shadow:0 .35cqw 0 rgba(90,70,50,.12),0 .6cqw 1.2cqw rgba(40,65,75,.14);position:relative}
+  .vert{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:.42cqw .6cqw;align-items:center;justify-content:center;width:100%;max-width:33cqw;margin:0 auto}
+  .vcell{min-height:max(46px,5.6cqw);line-height:1.1;display:flex;align-items:center;justify-content:center;border:max(3px,.3cqw) solid #fff;border-radius:1.8cqw;font-size:max(40px,5.4cqw);font-weight:900;color:#5d3d1e;box-shadow:0 .35cqw 0 rgba(90,70,50,.12),0 .6cqw 1.2cqw rgba(40,65,75,.14);position:relative}
   .vcell.tens{background:#d9ecff}.vcell.ones{background:#ffd9e3}
   .vcell.op{background:transparent;border:none;box-shadow:none;color:#d4761f}
   .vcell.ans{background:#fff3d6;border-style:dashed;border-color:#e0a458;color:#a36a1c}
   .vcell.ans.tens{background:#e8f3ff}.vcell.ans.ones{background:#ffeef3}
-  .vcell.active{outline:.55cqw solid #2e9a64;outline-offset:.15cqw}
+  .vcell.active{outline:.45cqw solid #2e9a64;outline-offset:-.5cqw}
   .vcell.locked{opacity:.45}
   .vcell.solved{background:#c8e9cf;border-style:solid;border-color:#3f9e62;color:#1f6e3a}
-  .vline{grid-column:1/4;border-top:max(5px,.55cqw) solid #5d3d1e;border-radius:999px;margin:.2cqw 0}
-  .aux{min-height:max(52px,4.6cqw);font-size:max(26px,2.5cqw);font-weight:900;display:flex;align-items:center;justify-content:center;border-radius:1.4cqw;border:max(3px,.3cqw) dashed #e0a458;background:#fff8ea;color:#a36a1c;cursor:pointer;font-family:inherit;padding:0 .6cqw}
+  .vline{grid-column:1/4;border-top:max(4px,.4cqw) solid #5d3d1e;border-radius:999px;margin:.12cqw 0}
+  .aux{min-height:max(40px,4cqw);font-size:max(17px,1.8cqw);line-height:1.05;font-weight:900;display:flex;align-items:center;justify-content:center;border-radius:1.4cqw;border:max(2px,.24cqw) dashed #e0a458;background:#fff8ea;color:#a36a1c;cursor:pointer;font-family:inherit;padding:0 .25cqw;white-space:nowrap}
   .aux.done{background:#c8e9cf;border-style:solid;border-color:#3f9e62;color:#1f6e3a}
   .aux.hide{visibility:hidden}
+  .aux.ready{border-style:solid;border-color:#2e9a64;background:#e6f6ec;color:#1f6e3a;animation:aux-ready 1.1s ease-in-out infinite}
+  @keyframes aux-ready{0%,100%{box-shadow:0 0 0 max(2px,.18cqw) rgba(46,154,100,.22)}50%{box-shadow:0 0 0 max(5px,.5cqw) rgba(46,154,100,.5)}}
   .slash{position:absolute;inset:0;pointer-events:none}
   .slash::after{content:"";position:absolute;left:8%;right:8%;top:50%;border-top:max(5px,.55cqw) solid #c0392b;transform:rotate(-32deg);border-radius:999px}
-  .minus-one{position:absolute;top:-1.6cqw;right:-1.2cqw;background:#c0392b;color:#fff;border:max(3px,.3cqw) solid #fff;border-radius:999px;font-size:max(24px,2.3cqw);font-weight:900;padding:.1cqw 1cqw;z-index:2}
-  .action-row{min-height:max(84px,8.2cqw);display:flex;align-items:center;justify-content:center;gap:1.4cqw}
+  .minus-one{position:absolute;top:.35cqw;right:.35cqw;background:#c0392b;color:#fff;border:max(2px,.22cqw) solid #fff;border-radius:999px;font-size:max(15px,1.5cqw);font-weight:900;line-height:1.05;padding:.05cqw .5cqw;z-index:2}
+  .vcell.borrowed{padding-right:1.9cqw}
+  .action-row{min-height:max(70px,7.4cqw);display:flex;align-items:center;justify-content:center;gap:1.4cqw}
   .choices{display:flex;gap:1.2cqw;justify-content:center}
   .choices.hide{display:none}
-  .choice{flex:0 0 15.4cqw;min-height:max(84px,8.2cqw);border-radius:2.2cqw;cursor:pointer;border:max(4px,.4cqw) solid #fff;font-family:inherit;font-size:max(46px,4.8cqw);font-weight:900;color:#5d3d1e;box-shadow:0 .45cqw 0 rgba(90,70,50,.14),0 .8cqw 1.8cqw rgba(40,65,75,.16)}
+  .choice{flex:0 0 15.4cqw;min-height:max(70px,7.4cqw);border-radius:2.2cqw;cursor:pointer;border:max(4px,.4cqw) solid #fff;font-family:inherit;font-size:max(46px,4.8cqw);font-weight:900;color:#5d3d1e;box-shadow:0 .45cqw 0 rgba(90,70,50,.14),0 .8cqw 1.8cqw rgba(40,65,75,.16)}
   .choice:nth-child(1){background:#ffd9e3}.choice:nth-child(2){background:#fff3d6}.choice:nth-child(3){background:#d8f0d0}.choice:nth-child(4){background:#d9ecff}.choice:nth-child(5){background:#efe0ff}
   .choice.correct{outline:.6cqw solid #2e9a64;background:#c8e6c9}
-  .next-btn{display:none;min-width:36cqw;min-height:max(80px,7.2cqw);border-radius:999px;cursor:pointer;border:max(4px,.4cqw) solid #fff;background:linear-gradient(180deg,#57b974,#358f56);color:#fff;font-family:inherit;font-size:max(34px,3.2cqw);font-weight:900;box-shadow:0 .45cqw 0 rgba(45,110,60,.28),0 .8cqw 1.8cqw rgba(40,65,75,.18)}
+  .next-btn{display:none;min-width:36cqw;min-height:max(68px,7cqw);border-radius:999px;cursor:pointer;border:max(4px,.4cqw) solid #fff;background:linear-gradient(180deg,#57b974,#358f56);color:#fff;font-family:inherit;font-size:max(34px,3.2cqw);font-weight:900;box-shadow:0 .45cqw 0 rgba(45,110,60,.28),0 .8cqw 1.8cqw rgba(40,65,75,.18)}
   .next-btn.show{display:block}
-  .board.vert-board{flex-direction:row;flex-wrap:wrap;align-content:flex-start}
-  .board.vert-board .msg{flex:0 0 100%}
-  .board.vert-board .visual{flex:1 1 48%}
-  .board.vert-board .equation{flex:1 1 42%}
+  .board.vert-board{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:1cqw 1.5cqw;align-items:stretch}
+  .board.vert-board .msg{grid-column:1/-1;grid-row:1;min-width:0}
+  .board.vert-board .visual{grid-column:1;grid-row:2;min-width:0;min-height:0;flex-wrap:nowrap;gap:1cqw}
+  .board.vert-board .equation{grid-column:2;grid-row:2;min-width:0;min-height:0;flex-wrap:nowrap;gap:0}
+  .board.vert-board.no-visual{grid-template-columns:minmax(0,1fr)}
+  .board.vert-board.no-visual .visual{display:none}
+  .board.vert-board.no-visual .equation{grid-column:1/-1;justify-self:stretch;align-self:center}
+  .board.vert-board:has(.visual.hide){grid-template-columns:minmax(0,1fr)}
+  .board.vert-board:has(.visual.hide) .visual{display:none}
+  .board.vert-board:has(.visual.hide) .equation{grid-column:1/-1;justify-self:stretch;align-self:center}
   .big-action{min-height:max(72px,6.4cqw);padding:.4cqw 3cqw;border-radius:999px;cursor:pointer;border:max(4px,.4cqw) solid #fff;background:linear-gradient(180deg,#ffb84d,#f08c1e);color:#fff;font-family:inherit;font-size:max(30px,2.9cqw);font-weight:900;box-shadow:0 .45cqw 0 rgba(160,90,20,.3),0 .8cqw 1.8cqw rgba(40,65,75,.18)}
   /* QA 수정: 탑바 한 줄 고정·보조 칸 한 줄·세로셈 수 모형 축소 */
   .topbar{flex-wrap:nowrap;gap:1cqw}
   .title-pill{white-space:nowrap;font-size:max(26px,2.6cqw);padding:.5cqw 2cqw}
   .home-btn{white-space:nowrap}
-  .aux{white-space:nowrap;font-size:max(22px,2cqw);padding:0 .2cqw}
-  .board.vert-board .visual{flex:1 1 60%;min-width:0;flex-wrap:nowrap;gap:1cqw}
-  .board.vert-board .equation{flex:0 0 36%}
   .board.vert-board .model{gap:.6cqw;padding:.9cqw 1.1cqw;min-height:max(96px,9.5cqw)}
   .board.vert-board .bars{gap:.3cqw}
   .board.vert-board .bar{width:max(14px,1.1cqw);height:max(72px,7.5cqw)}
@@ -136,7 +142,7 @@ var msgEl=document.getElementById("msg"), visualEl=document.getElementById("visu
     equationEl=document.getElementById("equation"), choicesEl=document.getElementById("choices"),
     nextBtn=document.getElementById("next"), starsEl=document.getElementById("stars"),
     stampEl=document.getElementById("stamp"), modelToggle=document.getElementById("model-toggle"),
-    auxToggle=document.getElementById("aux-toggle");
+    auxToggle=document.getElementById("aux-toggle"), boardEl=document.querySelector(".board");
 var PRAISE=["잘했어요! 🎉","맞았어요! ⭐","대단해요! 👏"];
 var stars=0, retries=0, prob=null, step=0, lastKey="", count=0, auxDone=false, solvedDigits={};
 function ri(a,b){return TD.randInt(a,b);}
@@ -171,7 +177,7 @@ function vertHTML(){
   var at=Math.floor(a/10),ao=a%10,bt=Math.floor(b/10),bo=b%10;
   var showAux=auxOn()&&(prob.carry||prob.borrow);
   var auxTens="",auxOnes="";
-  if(prob.carry)auxTens='<button type="button" class="aux'+(auxDone?' done':'')+(showAux?'':' hide')+'" id="aux-cell">'+(auxDone?'+1':'올림 칸')+'</button>';
+  if(prob.carry)auxTens='<button type="button" class="aux'+(auxDone?' done':'')+(showAux?'':' hide')+(step===1?' ready':'')+'" id="aux-cell">'+(auxDone?'+1':'올림 칸')+'</button>';
   if(prob.borrow){
     auxTens='<div class="aux'+(auxDone?' done':'')+(showAux?'':' hide')+'">'+(auxDone?'-1':'')+'</div>';
     auxOnes='<button type="button" class="aux'+(auxDone?' done':'')+(showAux?'':' hide')+'" id="aux-cell">'+(auxDone?'10':'빌려오기')+'</button>';
@@ -179,13 +185,13 @@ function vertHTML(){
   function ansCell(place){
     var done=solvedDigits[place]!==undefined;
     var active=(step===0&&place==="ones")||(step===2&&place==="tens");
-    var locked=(step===0&&place==="tens");
+    var locked=(step===0&&place==="tens")||(step===1&&!done);
     return '<div class="vcell ans '+place+(done?' solved':'')+(active?' active':'')+(locked?' locked':'')+'">'+(done?solvedDigits[place]:'?')+'</div>';
   }
   var slash=(prob.borrow&&auxDone&&auxOn())?'<span class="slash"></span><span class="minus-one">-1</span>':'';
   return '<div class="vert">'
     +'<div></div>'+(auxTens||'<div></div>')+(auxOnes||'<div></div>')
-    +'<div></div><div class="vcell tens">'+at+slash+'</div><div class="vcell ones">'+ao+'</div>'
+    +'<div></div><div class="vcell tens'+(slash?' borrowed':'')+'">'+at+slash+'</div><div class="vcell ones">'+ao+'</div>'
     +'<div class="vcell op">'+(op==="add"?'＋':'−')+'</div><div class="vcell tens">'+(bt||'')+'</div><div class="vcell ones">'+bo+'</div>'
     +'<div class="vline"></div>'
     +'<div></div>'+ansCell("tens")+ansCell("ones")
@@ -193,7 +199,9 @@ function vertHTML(){
 }
 function render(solved){
   visualEl.innerHTML=prob.visual?prob.visual(modelHTML,dotsHTML):"";
-  visualEl.classList.toggle("hide",!modelOn()||!prob.visual);
+  var noVis=!modelOn()||!prob.visual;
+  visualEl.classList.toggle("hide",noVis);
+  if(boardEl)boardEl.classList.toggle("no-visual",noVis);
   if(prob.vertical){equationEl.innerHTML=vertHTML();bindAux();}
   else equationEl.innerHTML=eqHTML(prob.eq,solved);
 }
