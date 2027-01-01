@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>QA 수 모형 블록 통일 (임시)</title>
+<style>
+  html,body{margin:0;padding:0;background:#ddd;font-family:monospace}
+  #out{white-space:pre-wrap;font-size:12px;padding:8px}
+  iframe.off{position:absolute;left:-12000px;top:0;border:0;visibility:visible}
+  iframe.shot{position:absolute;left:0;top:0;border:0;display:block}
+</style>
+</head>
+<body>
+<div id="out">loading…</div>
+<script>
+(function(){
+"use strict";
+var Q = new URLSearchParams(location.search);
+var mode = Q.get("mode") || "test";
+var PAGES = ["bundle10","tens","carry1","borrow1","vertical1","vertical-carry","vertical-borrow"];
+var VERT = {vertical1:1,"vertical-carry":1,"vertical-borrow":1};
+var UNIT10 = new Array(11).join('<i class="unit"></i>');
+
+function makeIframe(name, w, h, cls, qs){
+  var f = document.createElement("iframe");
+  f.className = cls || "off";
+  f.width = w; f.height = h;
+  f.style.width = w + "px"; f.style.height = h + "px";
+  f.src = name + ".html?qa=" + Date.now() + (qs || "");
+  f.dataset.page = name;
+  document.body.appendChild(f);
+  return f;
+}
+function load(f){
+  return new Promise(function(res){
+    if(f.contentDocument && f.contentDocument.readyState === "complete" && f.contentDocument.querySelector(".board")) return res();
+    f.addEventListener("load", function(){ setTimeout(res, 30); }, {once:true});
+  });
+}
+
+/* ---------- forced problem builders (replicate page visuals) ---------- */
+function plainProb(page, spec){
+  // spec: {n} for bundle10 model(n); {bundle:bars,extra}; {kind:'tens',...}
+  if(page === "bundle10"){
+    if(spec.bundle !== undefined){
+      var bars = spec.bars, extra = spec.extra;
+      var n1 = bars*10 + 10 + extra;
+      return {key:"forced-b-"+bars+"-"+extra, prompt:"x", eq:["x"], eqAfter:["y"], answer:n1, lo:10, hi:99,
+        explain:"", hint:"", range:"", needAction:true, actionLabel:"낱개 10개 묶기 🧺",
+        visual:function(model){return model(bars*10)+'<div class="model"><div class="ones">'+Array(11).join('<div class="one"></div>')+'</div></div>'
+          +(extra?'<div class="model"><div class="ones">'+Array(extra+1).join('<div class="one blue"></div>')+'</div></div>':'');}};
+    }
+    var n = spec.n;
+    return {key:"forced-bn-"+n, prompt:"x", eq:["x"], answer:n, lo:10, hi:99, explain:"", hint:"", range:"",
+      visual:function(model){return model(n);}};
+  }
+  if(page === "tens"){
+    var v = spec.visual;
+    return {key:"forced-t-"+spec.key, prompt:"x", eq:["x"], answer:1, lo:1, hi:9, explain:"", hint:"", range:"", visual:v};
+  }
+  if(page === "carry1" || page === "borrow1"){
+    var vv = spec.visual;
+    return {key:"forced-"+page+"-"+spec.key, prompt:"x", eq:["x"], answer:1, lo:1, hi:9, explain:"", hint:"", range:"", visual:vv};
+  }
+  return null;
+}
+function vertProb(a,b,op,preview){
+  var ans = op === "add" ? a+b : a-b;
+  return {key:"forced-v-"+a+op+b+(preview?"p":""), vertical:!preview, a:a, b:b, op:op, answer:ans,
+    onesAnswer:ans%10, tensAnswer:Math.floor(ans/10),
+    carry:op==="add"&&(a%10)+(b%10)>=10, borrow:op==="sub"&&(a%10)<(b%10),
+    prompt:"x", explain:"", hint:"", range:"",
+    visual:function(model,dots,solved){
+      if(preview){return '<div class="vert vert-sm"><div></div><div class="vcell tens">1</div><div class="vcell ones">'+(a-10)+'</div>'
+        +'<div class="vcell op">−</div><div class="vcell tens"></div><div class="vcell ones">'+b+'</div>'
+        +'<div class="vline"></div><div></div><div class="vcell ans tens">'+(solved?'':'?')+'</div><div class="vcell ans ones">'+(solved?ans:'?')+'</div></div>';}
+      return model(a)+'<div class="op-sign">'+(op==="add"?"＋":"−")+'</div>'+model(b);
+    }};
+}
+
+/* ---------- case lists ---------- */
+function cols(o){ return o===0?0:(o<=5?1:2); }
+function dedupe(list){
+  var seen={}, out=[];
+  for(var i=0;i<list.length;i++){
+    var t=list[i], a=t[0], b=t[1];
+    var sig = Math.floor(a/10)+"|"+cols(a%10)+"|"+Math.floor(b/10)+"|"+cols(b%10)+"|"+(t[2]||"");
+    if(seen[sig]) continue; seen[sig]=1; out.push(t);
+  }
+  return out;
+}
+function vertCases(page){
+  var out=[], a, b;
+  if(page === "vertical1"){
+    for(var t=1;t<=8;t++)for(var bt=1;bt<=9-t;bt++) out.push([t*10,bt*10,"add"]);
+    for(var t2=2;t2<=9;t2++)for(var bt2=1;bt2<=t2-1;bt2++) out.push([t2*10,bt2*10,"sub"]);
+    for(var t3=2;t3<=8;t3++)for(var o=1;o<=8;o++)for(var b1=1;b1<=9-o;b1++) out.push([t3*10+o,b1,"add"]);
+    for(var t4=2;t4<=8;t4++)for(var o4=1;o4<=8;o4++)for(var b4=1;b4<=o4;b4++) out.push([t4*10+o4,b4,"sub"]);
+    for(var t5=1;t5<=7;t5++)for(var o5=0;o5<=8;o5++)for(var bt5=1;bt5<=8-t5;bt5++)for(var bo5=0;bo5<=9-o5;bo5++) out.push([t5*10+o5,bt5*10+bo5,"add"]);
+    for(var t6=3;t6<=9;t6++)for(var o6=0;o6<=9;o6++)for(var bt6=1;bt6<=t6-1;bt6++)for(var bo6=0;bo6<=o6;bo6++) out.push([t6*10+o6,bt6*10+bo6,"sub"]);
+    return dedupe(out.concat([[99,88,"sub"],[88,11,"add"],[99,11,"sub"],[98,11,"add"],[88,19,"add"],[90,10,"sub"],[90,10,"add"]]));
+  }
+  if(page === "vertical-carry"){
+    for(var t7=1;t7<=8;t7++)for(var o7=2;o7<=9;o7++)for(var b7=10-o7;b7<=9;b7++) out.push([t7*10+o7,b7,"add"]);
+    for(var t8=1;t8<=7;t8++)for(var o8=2;o8<=9;o8++)for(var bt8=1;bt8<=8-t8;bt8++)for(var bo8=10-o8;bo8<=9;bo8++) out.push([t8*10+o8,bt8*10+bo8,"add"]);
+    return dedupe(out.concat([[89,9,"add"],[79,19,"add"],[49,49,"add"],[69,29,"add"],[88,9,"add"],[18,9,"add"]]));
+  }
+  if(page === "vertical-borrow"){
+    for(var t9=2;t9<=9;t9++)for(var o9=0;o9<=8;o9++)for(var b9=o9+1;b9<=9;b9++) out.push([t9*10+o9,b9,"sub"]);
+    for(var t10=3;t10<=9;t10++)for(var o10=0;o10<=8;o10++)for(var bt10=1;bt10<=t10-2;bt10++)for(var bo10=o10+1;bo10<=9;bo10++) out.push([t10*10+o10,bt10*10+bo10,"sub"]);
+    for(var t11=3;t11<=9;t11++)for(var bt11=1;bt11<=t11-2;bt11++)for(var bo11=1;bo11<=9;bo11++) out.push([t11*10,bt11*10+bo11,"sub"]);
+    return dedupe(out.concat([[90,66,"sub"],[88,29,"sub"],[91,49,"sub"],[90,79,"sub"],[90,9,"sub"],[99,88,"sub"]]));
+  }
+  return [];
+}
+function plainCases(page){
+  var out=[];
+  if(page === "bundle10"){
+    return [{n:99},{n:98},{n:90},{n:89},{n:80},{n:79},{n:19},{n:11},{n:10},{n:9},{n:1},
+      {bundle:1,bars:7,extra:8},{bundle:1,bars:7,extra:5},{bundle:1,bars:7,extra:0},{bundle:1,bars:1,extra:8},{bundle:1,bars:4,extra:6}];
+  }
+  if(page === "tens"){
+    for(var s=10;s<=60;s+=10) out.push({key:"seq"+s, visual:(function(n){return function(model){return model(n);};})(s+20)});
+    var cmp=[10,20,30,40,50,60,70,80,90];
+    for(var i=0;i<cmp.length;i++)for(var j=0;j<cmp.length;j++) if(i!==j){
+      (function(a,b){ out.push({key:"cmp"+a+"-"+b, visual:function(model){return model(a)+'<div class="op-sign">?</div>'+model(b);}}); })(cmp[i],cmp[j]);
+    }
+    for(var x=1;x<=9;x++)(function(n){ out.push({key:"10plus"+n, visual:function(model){return model(10+n);}}); })(x);
+    for(var t=2;t<=8;t++)for(var y=1;y<=9;y++)(function(tt,yy){ out.push({key:"tens1"+tt+"+"+yy, visual:function(model){return model(tt)+'<div class="op-sign">＋</div>'+model(yy);}}); })(t*10,y);
+    for(var z=1;z<=9;z++)(function(zz){ out.push({key:"make10-"+zz, visual:function(model,dots){return dots(zz)+'<div class="op-sign">＋</div><div class="model"><span class="cap">?</span></div>';}}); })(z);
+    return out;
+  }
+  if(page === "carry1"){
+    for(var a=2;a<=9;a++)for(var b=2;b<=9;b++) if(a+b>=11&&a+b<=18){
+      (function(aa,bb){ out.push({key:aa+"+"+bb, visual:function(model,dots){return dots(aa)+'<div class="op-sign">＋</div>'+dots(bb,"blue");}}); })(a,b);
+    }
+    return out;
+  }
+  if(page === "borrow1"){
+    for(var a2=11;a2<=18;a2++)for(var b2=Math.max(1,a2-9);b2<=9;b2++){
+      if(b2>=a2) continue;
+      (function(aa,bb){ out.push({key:aa+"-"+bb, visual:function(model){return model(aa,"",Math.min(bb,aa%10));}}); })(a2,b2);
+    }
+    out.push({key:"preview18-9", visual:function(model,dots,solved){return vertProb(18,9,"sub",true).visual(model,dots,solved);}});
+    out.push({key:"preview11-9", visual:function(model,dots,solved){return vertProb(11,9,"sub",true).visual(model,dots,solved);}});
+    return out;
+  }
+  return out;
+}
+
+/* ---------- measure one rendered state inside iframe window ---------- */
+function measure(win,label){
+  var doc = win.document;
+  var v = doc.getElementById("visual");
+  var board = doc.querySelector(".board");
+  if(!v) return {label:label, err:"no visual"};
+  var vr = v.getBoundingClientRect();
+  var kids = [].slice.call(v.children);
+  var ov = -1e9, ovModelInner = -1e9, overlap = 0;
+  kids.forEach(function(c){
+    var r = c.getBoundingClientRect();
+    if(!r.width && !r.height) return;
+    ov = Math.max(ov, vr.left - r.left, r.right - vr.right, vr.top - r.top, r.bottom - vr.bottom);
+    if(c.classList.contains("model")){
+      [].slice.call(c.querySelectorAll(".bar .unit,.one")).forEach(function(u){
+        var ur = u.getBoundingClientRect();
+        ovModelInner = Math.max(ovModelInner, r.left - ur.left, ur.right - r.right, r.top - ur.top, ur.bottom - r.bottom);
+      });
+    }
+  });
+  for(var i=0;i<kids.length;i++)for(var j=i+1;j<kids.length;j++){
+    var A = kids[i].getBoundingClientRect(), B = kids[j].getBoundingClientRect();
+    if(!A.width || !B.width) continue;
+    var ix = Math.min(A.right,B.right) - Math.max(A.left,B.left);
+    var iy = Math.min(A.bottom,B.bottom) - Math.max(A.top,B.top);
+    if(ix > 0.5 && iy > 0.5) overlap = Math.max(overlap, Math.min(ix,iy));
+  }
+  var br = board.getBoundingClientRect();
+  var ovBoard = Math.max(br.left - vr.left, vr.right - br.right, br.top - vr.top, vr.bottom - br.bottom);
+  var all = [].slice.call(v.querySelectorAll(".bar .unit,.one")).map(function(e){return e.getBoundingClientRect();});
+  var bu = [].slice.call(v.querySelectorAll(".bar .unit")).map(function(e){return e.getBoundingClientRect();});
+  var on = [].slice.call(v.querySelectorAll(".one")).map(function(e){return e.getBoundingClientRect();});
+  var ms = [].slice.call(v.querySelectorAll(".model")).map(function(e){return e.getBoundingClientRect();});
+  var wmin=1e9,wmax=-1e9,hmin=1e9,hmax=-1e9;
+  all.forEach(function(r){ wmin=Math.min(wmin,r.width); wmax=Math.max(wmax,r.width); hmin=Math.min(hmin,r.height); hmax=Math.max(hmax,r.height); });
+  var barDiff = 0, oneDiff = 0;
+  if(bu.length && on.length){ barDiff = Math.max(Math.abs(bu[0].width-on[0].width), Math.abs(bu[0].height-on[0].height)); }
+  var mh = ms.length ? Math.max.apply(null, ms.map(function(m){return m.height;})) : 0;
+  var units = all.length ? [Math.round(wmax*100)/100, Math.round(hmax*100)/100] : null;
+  return {label:label, unit:units, spread: all.length ? +(Math.max(wmax-wmin, hmax-hmin)).toFixed(2) : 0,
+    barOneDiff: +barDiff.toFixed(2), modelH: +mh.toFixed(1), visualH: +vr.height.toFixed(1),
+    ratio: vr.height ? +(mh/vr.height*100).toFixed(1) : 0,
+    overflow: ov === -1e9 ? 0 : +ov.toFixed(2), modelInner: ovModelInner === -1e9 ? 0 : +ovModelInner.toFixed(2),
+    overlap: +overlap.toFixed(2), ovBoard: +ovBoard.toFixed(2),
+    shrunk: v.style.getPropertyValue("--unit") || "",
+    nUnit: bu.length, nOne: on.length};
+}
+
+/* ---------- run all tests for one page+size ---------- */
+function runPage(win, page){
+  var cases, vert = VERT[page];
+  var fails = [], worst = {overflow:-1e9, modelInner:-1e9, overlap:-1e9, ovBoard:-1e9, spread:-1e9, barOneDiff:-1e9};
+  var minRatio = 1e9, maxRatio = -1e9, shrunkCount = 0, count = 0;
+  var ratioLabel = "", unitSample = null;
+  function record(m){
+    count++;
+    if(!m || m.err){ fails.push(String(m && m.label)+":"+(m && m.err)); return; }
+    if(m.overflow > worst.overflow) { worst.overflow = m.overflow; worst.overflowLabel = m.label; }
+    if(m.modelInner > worst.modelInner) { worst.modelInner = m.modelInner; worst.modelInnerLabel = m.label; }
+    if(m.overlap > worst.overlap) { worst.overlap = m.overlap; worst.overlapLabel = m.label; }
+    if(m.ovBoard > worst.ovBoard) { worst.ovBoard = m.ovBoard; worst.ovBoardLabel = m.label; }
+    if(m.spread > worst.spread) { worst.spread = m.spread; worst.spreadLabel = m.label; }
+    if(m.barOneDiff > worst.barOneDiff) { worst.barOneDiff = m.barOneDiff; worst.barOneDiffLabel = m.label; }
+    if(m.unit && !unitSample) unitSample = m.unit;
+    if(m.shrunk) shrunkCount++;
+    if(m.overflow > 0.01 || m.modelInner > 0.01 || m.overlap > 0.01 || m.ovBoard > 0.01 || m.spread > 0.5 || m.barOneDiff > 0.5){
+      if(fails.length < 12) fails.push(m.label + " ov=" + m.overflow + " inner=" + m.modelInner + " ovl=" + m.overlap + " board=" + m.ovBoard + " spread=" + m.spread + " diff=" + m.barOneDiff + " shrunk=" + m.shrunk);
+    }
+    if(m.ratio > 0){
+      if(m.ratio < minRatio){ minRatio = m.ratio; minRatioLabel = m.label; }
+      if(m.ratio > maxRatio){ maxRatio = m.ratio; maxRatioLabel = m.label; }
+    }
+  }
+  var w = win, d = w.document;
+  var nextBtn = d.getElementById("next");
+  w.__UNIT__.make = function(ri, count){
+    var c = cases[w.__CASEI];
+    if(vert){ return vertProb(c[0], c[1], c[2]); }
+    return plainProb(page, c);
+  };
+  if(vert){ cases = vertCases(page); }
+  else { cases = plainCases(page); }
+  for(var i=0;i<cases.length;i++){
+    w.__CASEI = i;
+    nextBtn.click();
+    var cse = cases[i];
+    var label = vert ? (cse[0] + (cse[2]==="add"?"+":"−") + cse[1]) : (cse.key || (cse.n !== undefined ? ("n" + cse.n) : ("bundle bars" + cse.bars + " extra" + cse.extra)));
+    record(measure(w, label));
+  }
+  return {page:page, count:count, fails:fails,
+    worstOverflow: worst.overflow, worstOverflowLabel: worst.overflowLabel,
+    worstModelInner: worst.modelInner, worstModelInnerLabel: worst.modelInnerLabel,
+    worstOverlap: worst.overlap, worstOverlapLabel: worst.overlapLabel,
+    worstBoard: worst.ovBoard, worstBoardLabel: worst.ovBoardLabel,
+    worstSpread: worst.spread, worstSpreadLabel: worst.spreadLabel,
+    worstBarOneDiff: worst.barOneDiff, worstBarOneDiffLabel: worst.barOneDiffLabel,
+    minRatio: minRatio===1e9?null:+minRatio, minRatioLabel: minRatioLabel,
+    maxRatio: maxRatio===-1e9?null:+maxRatio, maxRatioLabel: maxRatioLabel,
+    shrunkCount: shrunkCount, sampleUnit: unitSample};
+}
+
+/* ---------- mode: test ---------- */
+async function runAll(){
+  var SIZES = [[1280,800,"1280x800"],[1920,945,"1920x945"],[390,844,"390x844"]];
+  var out = {};
+  var errors = [];
+  for(var si=0; si<SIZES.length; si++){
+    var W = SIZES[si][0], H = SIZES[si][1], SN = SIZES[si][2];
+    out[SN] = {};
+    for(var pi=0; pi<PAGES.length; pi++){
+      var page = PAGES[pi];
+      var f = makeIframe(page, W, H, "off");
+      try{
+        await load(f);
+        var win = f.contentWindow, doc = f.contentDocument;
+        if(SN === "390x844"){
+          doc.body.classList.add("allow-portrait");
+          win.dispatchEvent(new Event("resize"));
+        }
+        win.addEventListener("error", function(e){ errors.push(page + "@" + SN + ": " + (e.message||e.error)); });
+        var stageInfo = {stageW: doc.querySelector(".stage").getBoundingClientRect().width, stageH: doc.querySelector(".stage").getBoundingClientRect().height,
+                         visual: (function(){var v=doc.getElementById("visual").getBoundingClientRect(); return [Math.round(v.width*10)/10, Math.round(v.height*10)/10];})()};
+        var r = runPage(win, page);
+        r.stage = stageInfo;
+        out[SN][page] = r;
+      }catch(err){
+        out[SN][page] = {page:page, error:String(err && err.stack || err)};
+      }
+      f.remove();
+      document.getElementById("out").textContent = "progress " + SN + " " + page;
+      await new Promise(function(r){ setTimeout(r, 10); });
+    }
+  }
+  window.__QA__ = {out:out, errors:errors};
+  document.getElementById("out").textContent = "QA_DONE\n" + JSON.stringify(window.__QA__, null, 1);
+}
+
+/* ---------- mode: shot ---------- */
+async function shotMode(){
+  var page = Q.get("page") || "vertical-carry";
+  var W = +(Q.get("w") || 1280), H = +(Q.get("h") || 800);
+  var f = makeIframe(page, W, H, "shot");
+  await load(f);
+  var win = f.contentWindow, doc = f.contentDocument;
+  if(W === 390){
+    doc.body.classList.add("allow-portrait");
+    win.dispatchEvent(new Event("resize"));
+  }
+  var a = Q.get("a") !== null ? +Q.get("a") : null;
+  var b = Q.get("b") !== null ? +Q.get("b") : null;
+  var op = Q.get("op") || "add";
+  var n = Q.get("n") !== null ? +Q.get("n") : null;
+  var bars = Q.get("bars") !== null ? +Q.get("bars") : null;
+  var extra = Q.get("extra") !== null ? +Q.get("extra") : 0;
+  var key = Q.get("case") || "";
+  var maker;
+  if(VERT[page]){
+    maker = function(){ return vertProb(a,b,op); };
+  } else if(page === "bundle10" && bars !== null){
+    maker = function(){ return plainProb("bundle10", {bundle:1, bars:bars, extra:extra}); };
+  } else if(page === "bundle10"){
+    maker = function(){ return plainProb("bundle10", {n:n}); };
+  } else if(page === "tens"){
+    maker = function(){ return plainProb("tens", {key:key, visual:function(model,dots){
+      if(key === "cmp") return model(a)+'<div class="op-sign">?</div>'+model(b);
+      if(key === "tens1") return model(a)+'<div class="op-sign">＋</div>'+model(b);
+      if(key === "make10") return dots(a)+'<div class="op-sign">＋</div><div class="model"><span class="cap">?</span></div>';
+      return model(a);
+    }}); };
+  } else if(page === "carry1"){
+    maker = function(){ return plainProb("carry1", {key:a+"+"+b, visual:function(model,dots){return dots(a)+'<div class="op-sign">＋</div>'+dots(b,"blue");}}); };
+  } else if(page === "borrow1"){
+    if(key === "preview") maker = function(){ return plainProb("borrow1", {key:"preview", visual:function(model,dots,solved){return vertProb(a,b,"sub",true).visual(model,dots,solved);}}); };
+    else maker = function(){ return plainProb("borrow1", {key:a+"-"+b, visual:function(model){return model(a,"",Math.min(b,a%10));}}); };
+  }
+  win.__UNIT__.make = maker;
+  doc.getElementById("next").click();
+  // report the rendered measurement for the shot
+  window.__SHOT__ = measure(win, page);
+  document.getElementById("out").style.display = "none";
+  document.getElementById("out").textContent = "SHOT_READY " + JSON.stringify(window.__SHOT__);
+}
+
+if(mode === "test") runAll();
+else shotMode();
+})();
+</script>
+</body>
+</html>
