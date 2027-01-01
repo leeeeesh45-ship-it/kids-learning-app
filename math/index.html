@@ -45,8 +45,12 @@
   .u13 { background: linear-gradient(180deg, #fffdf6 0%, #ffe9e0 34%, #ffb59d 100%); }
   .unit .icon { font-size: max(36px, 3.8cqw); }
   #msg { margin-top: 1.2cqw; }
-  .trace-link { margin-top: 1.2cqw; min-height: max(56px, 5cqw); flex-direction: row; gap: 1.6cqw; background: linear-gradient(180deg, #fffdf6, #ffe9f2); }
+  .link-row { display: flex; gap: 1.6cqw; margin-top: 1.2cqw; }
+  .link-row .big-card { flex: 1; min-height: max(56px, 5cqw); flex-direction: row; gap: 1.6cqw; }
+  .trace-link { background: linear-gradient(180deg, #fffdf6, #ffe9f2); }
   .trace-link .label { font-size: max(28px, 2.8cqw); }
+  .external-link { background: linear-gradient(180deg, #fffdf6, #dff3e4); }
+  .external-link .label { font-size: max(28px, 2.8cqw); }
 </style>
 </head>
 <body>
@@ -126,7 +130,10 @@
         <span class="label">받아내림<br>두 자리 뺄셈</span>
       </a>
     </nav>
-    <a class="big-card trace-link" href="../korean/trace.html"><span class="label">✏️ 점선 따라쓰기 — 숫자·글자</span></a>
+    <div class="link-row">
+      <a class="big-card trace-link" href="../korean/trace.html"><span class="label">✏️ 점선 따라쓰기 — 숫자·글자</span></a>
+      <a class="big-card external-link" href="https://jaeminyeo-word.pages.dev/" target="_blank" rel="noopener noreferrer"><span class="label">🧩 재미녀 문장제 보러 가기 ↗</span></a>
+    </div>
     <div class="msg" id="msg">하고 싶은 놀이를 골라봐요</div>
   </main>
 </div>
