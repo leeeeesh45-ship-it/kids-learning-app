@@ -15,7 +15,7 @@
   .visual{--unit:max(16px,2.7cqw);--ugap:max(2px,.2cqw);flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:2cqw;flex-wrap:wrap}
   .visual.hide{display:none}
   /* 수 모형(십진 블록) 통일: 10묶음 막대·낱개 모두 같은 --unit 크기의 둥근 사각 블록. 색만 십의 자리 파랑/일의 자리 장미 */
-  .model{display:flex;align-items:flex-end;gap:1cqw;background:#fff8ea;border:max(3px,.35cqw) solid #fff;border-radius:2.4cqw;padding:1.2cqw 1.6cqw;box-shadow:0 .4cqw 0 rgba(90,70,50,.12),0 .7cqw 1.4cqw rgba(40,65,75,.14);min-height:max(120px,13cqw)}
+  .model{flex:0 0 auto;display:flex;align-items:flex-end;gap:1cqw;background:#fff8ea;border:max(3px,.35cqw) solid #fff;border-radius:2.4cqw;padding:1.2cqw 1.6cqw;box-shadow:0 .4cqw 0 rgba(90,70,50,.12),0 .7cqw 1.4cqw rgba(40,65,75,.14);min-height:max(120px,13cqw)}
   .model .cap{font-size:max(22px,2cqw);font-weight:900;color:#8a6418;align-self:center}
   .bars{display:flex;gap:max(2px,.28cqw);align-items:flex-end}
   .bar{display:flex;flex-direction:column;gap:var(--ugap);flex:0 0 auto}
@@ -26,7 +26,7 @@
   .model .ones{display:flex;flex-direction:column;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start;height:calc(5*var(--unit) + 4*var(--ugap));gap:var(--ugap)}
   /* 보조 구분색(둘째 묶음): 십의 자리 파랑과 헷갈리지 않게 보라. ghost(빌려올 낱개) 흐림은 그대로 */
   .one.blue{background:#b58cff}.one.ghost{opacity:.25;filter:grayscale(1)}
-  .op-sign{font-size:max(56px,5.6cqw);font-weight:900;color:#d4761f;line-height:1}
+  .op-sign{flex:0 0 auto;font-size:max(56px,5.6cqw);font-weight:900;color:#d4761f;line-height:1}
   .equation{display:flex;align-items:center;justify-content:center;gap:1.4cqw;min-height:max(84px,8cqw);flex-wrap:wrap}
   .eq-num{min-width:max(76px,7.6cqw);min-height:max(76px,7.6cqw);display:flex;align-items:center;justify-content:center;background:#fffdf6;border:max(3px,.35cqw) solid #fff;border-radius:2cqw;font-size:max(50px,5.2cqw);font-weight:900;color:#5d3d1e;box-shadow:0 .4cqw 0 rgba(90,70,50,.14),0 .7cqw 1.5cqw rgba(40,65,75,.16);padding:0 1cqw}
   .eq-op{font-size:max(48px,4.8cqw);font-weight:900;color:#d4761f;line-height:1}
