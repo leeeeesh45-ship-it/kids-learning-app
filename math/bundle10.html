@@ -20,8 +20,8 @@
   .bar{width:max(22px,2.1cqw);height:max(96px,10cqw);border-radius:.8cqw;border:max(3px,.3cqw) solid #fff;box-shadow:0 .3cqw .7cqw rgba(40,65,75,.18);
     background:repeating-linear-gradient(180deg,#57b974 0 9%,#fffdf6 9% 10%,#57b974 10% 19%,#fffdf6 19% 20%,#57b974 20% 29%,#fffdf6 29% 30%,#57b974 30% 39%,#fffdf6 39% 40%,#57b974 40% 49%,#fffdf6 49% 50%,#57b974 50% 59%,#fffdf6 59% 60%,#57b974 60% 69%,#fffdf6 69% 70%,#57b974 70% 79%,#fffdf6 79% 80%,#57b974 80% 89%,#fffdf6 89% 90%,#57b974 90% 100%)}
   /* 낱개 모형: 5개씩 세로 기둥(아래에서 위로 채움), 기둥이 여러 개면 왼쪽부터 */
-  .ones{--one:max(26px,2.5cqw);--ogap:max(7px,.7cqw);display:flex;flex-direction:column;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start;height:calc(5*var(--one) + 4*var(--ogap));gap:var(--ogap)}
-  .one{width:var(--one);height:var(--one);flex:0 0 auto;border-radius:50%;background:#ff8fab;border:max(3px,.3cqw) solid #fff;box-shadow:0 .25cqw .6cqw rgba(40,65,75,.2)}
+  .model .ones{--one:max(26px,2.5cqw);--ogap:max(7px,.7cqw);display:flex;flex-direction:column;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start;height:calc(5*var(--one) + 4*var(--ogap));gap:var(--ogap)}
+  .model .one{width:var(--one);height:var(--one);flex:0 0 auto;border-radius:50%;background:#ff8fab;border:max(3px,.3cqw) solid #fff;box-shadow:0 .25cqw .6cqw rgba(40,65,75,.2)}
   .one.blue{background:#6ab4f5}.one.ghost{opacity:.25;filter:grayscale(1)}
   .op-sign{font-size:max(56px,5.6cqw);font-weight:900;color:#d4761f;line-height:1}
   .equation{display:flex;align-items:center;justify-content:center;gap:1.4cqw;min-height:max(84px,8cqw);flex-wrap:wrap}
@@ -70,8 +70,8 @@
   .board.vert-board .model{gap:.6cqw;padding:.9cqw 1.1cqw;min-height:max(96px,9.5cqw)}
   .board.vert-board .bars{gap:.3cqw}
   .board.vert-board .bar{width:max(14px,1.1cqw);height:max(72px,7.5cqw)}
-  .board.vert-board .ones{--one:max(18px,1.6cqw);--ogap:max(5px,.5cqw)}
-  .board.vert-board .one{width:var(--one);height:var(--one)}
+  .board.vert-board .model .ones{--one:max(18px,1.6cqw);--ogap:max(5px,.5cqw)}
+  .board.vert-board .model .one{width:var(--one);height:var(--one)}
   .board.vert-board .op-sign{font-size:max(36px,3.5cqw)}
   .vert.vert-sm{grid-template-columns:max(48px,4.6cqw) repeat(2,max(68px,6.8cqw))}
   .vert.vert-sm .vcell{min-height:max(54px,5.4cqw);font-size:max(42px,4.4cqw)}
