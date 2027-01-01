@@ -101,6 +101,30 @@
     .board.vert-board.no-visual .vline,.board.vert-board:has(.visual.hide) .vline{border-top-width:max(4px,.4cqw);margin:.12cqw 0}
     .board.vert-board.no-visual .vcell.borrowed,.board.vert-board:has(.visual.hide) .vcell.borrowed{padding-right:1.9cqw}
   }
+  /* ---------- 색연필 그리기 (1단원 count.html과 같은 TD.createPencil·감성 컬러) ---------- */
+  #pencil-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+  .pencil-toggle { min-height: max(56px, 4.2cqw); padding: .4cqw 1.1cqw;
+    font-size: max(20px, 1.8cqw); font-weight: 900; white-space: nowrap; flex: 0 0 auto; }
+  .pencil-toggle[aria-pressed="true"] { background: #ffd54f; box-shadow: 0 .25cqw 0 rgba(90,70,50,.18), inset 0 0 0 .2cqw #fff8dd; }
+  .pencil-bar { position: absolute; left: 50%; bottom: 1cqw; transform: translateX(-50%); z-index: 6;
+    display: none; align-items: center; gap: .8cqw; white-space: nowrap; max-width: calc(100% - 2cqw);
+    background: #fffdf6; border: max(3px, .35cqw) solid #ffffff; border-radius: 999px;
+    padding: .4cqw 1.1cqw;
+    box-shadow: 0 .35cqw 0 rgba(90,70,50,.14), 0 .6cqw 1.4cqw rgba(40,65,75,.16); }
+  .pencil-bar.show { display: flex; }
+  .pencil-bar .color-dot { width: max(48px, 3.6cqw); height: max(48px, 3.6cqw); border-radius: 50%; padding: 0;
+    border: max(3px, .35cqw) solid #ffffff; cursor: pointer; flex: 0 0 auto;
+    box-shadow: 0 0 1px rgba(60,50,40,.4), 0 .25cqw 0 rgba(90,70,50,.18); }
+  .pencil-bar .color-dot.on { outline: .4cqw solid #4a3728; }
+  .pencil-bar .pill-btn { min-height: max(48px, 3.6cqw); min-width: 0; font-size: max(20px, 1.6cqw);
+    padding: .3cqw 1.1cqw; white-space: nowrap; flex: 0 0 auto; }
+  .board.pencil-mode { padding-bottom: max(8.4cqw, 88px); }
+  .pencil-toggle { font-size: max(20px, 1.7cqw); padding: .35cqw 1cqw; }
+  @container (max-width:1100px) {
+    .topbar { gap: .6cqw; }
+    .tog { font-size: max(18px, 1.6cqw); padding: .3cqw .9cqw; }
+    .pencil-toggle { font-size: max(18px, 1.6cqw); padding: .3cqw .9cqw; }
+  }
 </style>
 </head>
 <body>
@@ -110,6 +134,7 @@
       <a class="home-btn" href="index.html">◀ 수학 메뉴</a>
       <span class="title-pill">⬆️ 받아올림 덧셈</span>
       <span class="spacer"></span>
+      <button type="button" class="pill-btn pencil-toggle" id="pencil-toggle" aria-pressed="false">✏️ 색연필</button>
       <button type="button" class="pill-btn tog" id="model-toggle" aria-pressed="true">수 모형 ON</button>
       <button type="button" class="pill-btn tog" id="aux-toggle" aria-pressed="true">보조 칸 ON</button>
       <span class="stars" id="stars">⭐ 0</span>
@@ -121,6 +146,15 @@
         <div class="visual" id="visual"></div>
         <div class="equation" id="equation" aria-label="식"></div>
         <div class="stamp" id="stamp">✓</div>
+        <canvas id="pencil-canvas" aria-hidden="true"></canvas>
+        <div class="pencil-bar" id="pencil-bar" role="group" aria-label="색연필 도구">
+          <button type="button" class="color-dot on" data-color="#e53935" style="background:#e53935" aria-label="빨간색"></button>
+          <button type="button" class="color-dot" data-color="#1e88e5" style="background:#1e88e5" aria-label="파란색"></button>
+          <button type="button" class="color-dot" data-color="#43a047" style="background:#43a047" aria-label="초록색"></button>
+          <button type="button" class="color-dot" data-color="#fb8c00" style="background:#fb8c00" aria-label="주황색"></button>
+          <button type="button" class="pill-btn" id="pencil-undo">↩ 되돌리기</button>
+          <button type="button" class="pill-btn" id="pencil-clear">🧹 지우기</button>
+        </div>
       </section>
       <div class="action-row">
         <div class="choices" id="choices" aria-label="숫자 고르기"></div>
@@ -164,6 +198,31 @@ var msgEl=document.getElementById("msg"), visualEl=document.getElementById("visu
     stampEl=document.getElementById("stamp"), modelToggle=document.getElementById("model-toggle"),
     auxToggle=document.getElementById("aux-toggle"), boardEl=document.querySelector(".board");
 var PRAISE=["잘했어요! 🎉","맞았어요! ⭐","대단해요! 👏"];
+
+  /* 색연필: 문제 위에 직접 쓰며 풀기 (1단원 count.html과 같은 TD.createPencil) */
+  var pencil = TD.createPencil(document.getElementById("pencil-canvas"));
+  var pencilBtn = document.getElementById("pencil-toggle");
+  var pencilBar = document.getElementById("pencil-bar");
+  var pencilOn = false;
+  function setPencilMode(on) {
+    pencilOn = !!on;
+    pencilBtn.setAttribute("aria-pressed", pencilOn ? "true" : "false");
+    pencilBar.classList.toggle("show", pencilOn);
+    boardEl.classList.toggle("pencil-mode", pencilOn);
+    pencil.setEnabled(pencilOn);
+    pencil.refresh();
+    fitModels();
+  }
+  pencilBtn.addEventListener("click", function () { TD.playSound("tap"); setPencilMode(!pencilOn); });
+  pencilBar.querySelectorAll(".color-dot").forEach(function (dot) {
+    dot.addEventListener("click", function () {
+      pencilBar.querySelectorAll(".color-dot").forEach(function (d) { d.classList.remove("on"); });
+      dot.classList.add("on");
+      pencil.setColor(dot.dataset.color);
+    });
+  });
+  document.getElementById("pencil-undo").addEventListener("click", function () { pencil.undo(); });
+  document.getElementById("pencil-clear").addEventListener("click", function () { pencil.clear(); });
 var stars=0, retries=0, prob=null, step=0, lastKey="", count=0, auxDone=false, solvedDigits={};
 function ri(a,b){return TD.randInt(a,b);}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -309,6 +368,7 @@ function choose(v,btn){
   solvedDigits.tens=v;finish();
 }
 function newProblem(){
+  pencil.clear();
   var guard=0;
   do{prob=UNIT.make(ri,count);}while(prob.key===lastKey&&guard++<20);
   lastKey=prob.key;count++;
