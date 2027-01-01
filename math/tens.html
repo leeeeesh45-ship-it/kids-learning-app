@@ -12,17 +12,20 @@
   .play{flex:1;display:flex;flex-direction:column;gap:1.2cqw;margin-top:1.2cqw;min-height:0}
   .board{position:relative;flex:1;min-height:0;background:#fffdf6;border:max(4px,.5cqw) solid #fff;border-radius:3cqw;box-shadow:0 .45cqw 0 rgba(90,70,50,.14),0 .8cqw 1.8cqw rgba(40,65,75,.16),inset 0 0 0 .5cqw #fdf0d5;padding:1.4cqw 2cqw;display:flex;flex-direction:column;gap:1cqw}
   .board .stamp{right:2cqw;top:1cqw}
-  .visual{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:2cqw;flex-wrap:wrap}
+  .visual{--unit:max(12px,1.25cqw);--ugap:max(2px,.2cqw);flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:2cqw;flex-wrap:wrap}
   .visual.hide{display:none}
+  /* 수 모형(십진 블록) 통일: 10묶음 막대·낱개 모두 같은 --unit 크기의 둥근 사각 블록. 색만 십의 자리 파랑/일의 자리 장미 */
   .model{display:flex;align-items:flex-end;gap:1cqw;background:#fff8ea;border:max(3px,.35cqw) solid #fff;border-radius:2.4cqw;padding:1.2cqw 1.6cqw;box-shadow:0 .4cqw 0 rgba(90,70,50,.12),0 .7cqw 1.4cqw rgba(40,65,75,.14);min-height:max(120px,13cqw)}
   .model .cap{font-size:max(22px,2cqw);font-weight:900;color:#8a6418;align-self:center}
-  .bars{display:flex;gap:.55cqw;align-items:flex-end}
-  .bar{width:max(22px,2.1cqw);height:max(96px,10cqw);border-radius:.8cqw;border:max(3px,.3cqw) solid #fff;box-shadow:0 .3cqw .7cqw rgba(40,65,75,.18);
-    background:repeating-linear-gradient(180deg,#57b974 0 9%,#fffdf6 9% 10%,#57b974 10% 19%,#fffdf6 19% 20%,#57b974 20% 29%,#fffdf6 29% 30%,#57b974 30% 39%,#fffdf6 39% 40%,#57b974 40% 49%,#fffdf6 49% 50%,#57b974 50% 59%,#fffdf6 59% 60%,#57b974 60% 69%,#fffdf6 69% 70%,#57b974 70% 79%,#fffdf6 79% 80%,#57b974 80% 89%,#fffdf6 89% 90%,#57b974 90% 100%)}
+  .bars{display:flex;gap:max(2px,.28cqw);align-items:flex-end}
+  .bar{display:flex;flex-direction:column;gap:var(--ugap);flex:0 0 auto}
+  .bar .unit,.model .one{width:var(--unit);height:var(--unit);flex:0 0 auto;border-radius:22%;border:max(2px,.18cqw) solid #fff;box-shadow:inset 0 -.16cqw 0 rgba(0,0,0,.12),inset 0 .14cqw 0 rgba(255,255,255,.42),0 .16cqw .4cqw rgba(40,65,75,.22)}
+  .bar .unit{background:#6ab4f5}
+  .model .one{background:#ff8fab}
   /* 낱개 모형: 5개씩 세로 기둥(아래에서 위로 채움), 기둥이 여러 개면 왼쪽부터 */
-  .model .ones{--one:max(26px,2.5cqw);--ogap:max(7px,.7cqw);display:flex;flex-direction:column;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start;height:calc(5*var(--one) + 4*var(--ogap));gap:var(--ogap)}
-  .model .one{width:var(--one);height:var(--one);flex:0 0 auto;border-radius:50%;background:#ff8fab;border:max(3px,.3cqw) solid #fff;box-shadow:0 .25cqw .6cqw rgba(40,65,75,.2)}
-  .one.blue{background:#6ab4f5}.one.ghost{opacity:.25;filter:grayscale(1)}
+  .model .ones{display:flex;flex-direction:column;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start;height:calc(5*var(--unit) + 4*var(--ugap));gap:var(--ugap)}
+  /* 보조 구분색(둘째 묶음): 십의 자리 파랑과 헷갈리지 않게 보라. ghost(빌려올 낱개) 흐림은 그대로 */
+  .one.blue{background:#b58cff}.one.ghost{opacity:.25;filter:grayscale(1)}
   .op-sign{font-size:max(56px,5.6cqw);font-weight:900;color:#d4761f;line-height:1}
   .equation{display:flex;align-items:center;justify-content:center;gap:1.4cqw;min-height:max(84px,8cqw);flex-wrap:wrap}
   .eq-num{min-width:max(76px,7.6cqw);min-height:max(76px,7.6cqw);display:flex;align-items:center;justify-content:center;background:#fffdf6;border:max(3px,.35cqw) solid #fff;border-radius:2cqw;font-size:max(50px,5.2cqw);font-weight:900;color:#5d3d1e;box-shadow:0 .4cqw 0 rgba(90,70,50,.14),0 .7cqw 1.5cqw rgba(40,65,75,.16);padding:0 1cqw}
@@ -67,12 +70,9 @@
   .aux{white-space:nowrap;font-size:max(22px,2cqw);padding:0 .2cqw}
   .board.vert-board .visual{flex:1 1 60%;min-width:0;flex-wrap:nowrap;gap:1cqw}
   .board.vert-board .equation{flex:0 0 36%}
-  .board.vert-board .model{gap:.6cqw;padding:.9cqw 1.1cqw;min-height:max(96px,9.5cqw)}
-  .board.vert-board .bars{gap:.3cqw}
-  .board.vert-board .bar{width:max(14px,1.1cqw);height:max(72px,7.5cqw)}
-  .board.vert-board .model .ones{--one:max(18px,1.6cqw);--ogap:max(5px,.5cqw)}
-  .board.vert-board .model .one{width:var(--one);height:var(--one)}
-  .board.vert-board .op-sign{font-size:max(36px,3.5cqw)}
+  .board.vert-board .model{gap:.5cqw;padding:.8cqw .95cqw;min-height:max(96px,9.5cqw)}
+  .board.vert-board .bars{gap:max(1px,.12cqw)}
+  .board.vert-board .op-sign{font-size:max(28px,2.6cqw)}
   .vert.vert-sm{grid-template-columns:max(48px,4.6cqw) repeat(2,max(68px,6.8cqw))}
   .vert.vert-sm .vcell{min-height:max(54px,5.4cqw);font-size:max(42px,4.4cqw)}
 
@@ -171,11 +171,12 @@ function five(answer,lo,hi){
 }
 function modelOn(){return TD.settings.showStickers!==false;}
 function auxOn(){return !auxToggle||auxToggle.getAttribute("aria-pressed")==="true";}
-/* 수 모형: 10묶음 막대 + 낱개 */
+/* 수 모형: 10묶음 막대(동일 --unit 블록 10칸 세로) + 낱개(동일 --unit 블록) */
+var UNIT10=new Array(11).join('<i class="unit"></i>');
 function modelHTML(n,cap,ghostOnes){
   var t=Math.floor(n/10),o=n%10,h='<div class="model">';
   if(cap)h+='<span class="cap">'+cap+'</span>';
-  h+='<div class="bars">';for(var i=0;i<t;i++)h+='<div class="bar"></div>';h+='</div>';
+  h+='<div class="bars">';for(var i=0;i<t;i++)h+='<div class="bar">'+UNIT10+'</div>';h+='</div>';
   h+='<div class="ones">';
   for(var j=0;j<o;j++)h+='<div class="one'+(ghostOnes&&j>=o-ghostOnes?' ghost':'')+'"></div>';
   return h+'</div></div>';
@@ -214,6 +215,28 @@ function vertHTML(){
     +'<div></div>'+ansCell("tens")+ansCell("ones")
     +'</div>';
 }
+/* 수 모형 자동 맞춤: 기본 --unit(영역 높이 75%)으로 두고, 가로/세로로 1px라도 넘치면 넘침이 사라질 때까지 --unit만 줄인다 */
+function fitModels(){
+  if(!visualEl)return;
+  visualEl.style.removeProperty("--unit");
+  if(visualEl.classList.contains("hide")||!visualEl.firstElementChild)return;
+  for(var k=0;k<24;k++){
+    var vr=visualEl.getBoundingClientRect();
+    if(vr.width<2||vr.height<2)break;
+    var ok=true,kids=visualEl.children;
+    for(var i=0;i<kids.length;i++){
+      var r=kids[i].getBoundingClientRect();
+      if(r.width===0&&r.height===0)continue;
+      if(r.left<vr.left-.5||r.right>vr.right+.5||r.top<vr.top-.5||r.bottom>vr.bottom+.5){ok=false;break;}
+    }
+    if(ok)break;
+    var probe=visualEl.querySelector(".one,.bar .unit");
+    if(!probe)break;
+    var cur=parseFloat(getComputedStyle(probe).width);
+    if(!(cur>10))break;
+    visualEl.style.setProperty("--unit",Math.max(10,cur*.94)+"px");
+  }
+}
 function render(solved){
   visualEl.innerHTML=prob.visual?prob.visual(modelHTML,dotsHTML):"";
   var noVis=!modelOn()||!prob.visual;
@@ -221,6 +244,7 @@ function render(solved){
   if(boardEl)boardEl.classList.toggle("no-visual",noVis);
   if(prob.vertical){equationEl.innerHTML=vertHTML();bindAux();}
   else equationEl.innerHTML=eqHTML(solved&&prob.eqSolved?prob.eqSolved:prob.eq,solved);
+  fitModels();
 }
 function bindAux(){
   var cell=document.getElementById("aux-cell");
@@ -297,7 +321,7 @@ function newProblem(){
       msgEl.textContent=prob.promptAfter||prob.prompt;
       render(false);showChoices();
     });
-    visualEl.appendChild(b);
+    visualEl.appendChild(b);fitModels();
   }
 }
 nextBtn.addEventListener("click",function(){TD.playSound("tap");newProblem();});
