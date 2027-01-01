@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>pencil QA harness</title></head>
+<body>
+<pre id="out">RUNNING</pre>
+<script>
+(function(){
+  var PAGES = ["addsub5","addsub10","make10","carry1","borrow1","vertical1","vertical-carry","vertical-borrow"];
+  var SIZES = [
+    {id:"1920x945", w:1920, h:945},
+    {id:"1280x800", w:1280, h:800},
+    {id:"390x844", w:390, h:844}
+  ];
+  var results = [];
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function pxCount(w, cv){
+    var ctx = cv.getContext("2d");
+    var d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    var n = 0;
+    for (var i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+    return n;
+  }
+  function fx(v){ return +(+v).toFixed(2); }
+  function loadFrame(page, size){
+    return new Promise(function(resolve){
+      var f = document.createElement("iframe");
+      f.width = size.w; f.height = size.h;
+      f.style.cssText = "position:absolute;left:0;top:0;width:"+size.w+"px;height:"+size.h+"px;border:0;opacity:0.02;z-index:-1;pointer-events:none;";
+      f.src = page + ".html?qa=pencilh1";
+      f.addEventListener("load", function(){ resolve(f); });
+      document.body.appendChild(f);
+      setTimeout(function(){ resolve(f); }, 9000);
+    });
+  }
+  async function runOne(page, size){
+    var out = {page:page, size:size.id, errs:[]};
+    var f = await loadFrame(page, size);
+    await sleep(350);
+    var w = f.contentWindow, d = w.document;
+    w.addEventListener("error", function(e){ out.errs.push("err:" + (e.message || "error")); });
+    w.addEventListener("unhandledrejection", function(e){ out.errs.push("rej:" + (e.reason && e.reason.message || e.reason)); });
+    var q = function(s){ return d.querySelector(s); };
+    var R = function(e){ return e.getBoundingClientRect(); };
+    var stage = q(".stage");
+    if (size.id === "390x844"){
+      var dis = q(".rotate-overlay .r-dismiss");
+      out.dismiss = !!dis;
+      if (dis) dis.click();
+      await sleep(120);
+    }
+    out.stage = [fx(R(stage).width), fx(R(stage).height)];
+    out.scale = fx(R(stage).width / stage.offsetWidth);
+    out.portraitFit = d.body.classList.contains("portrait-fit");
+    out.td = !!(w.TD && typeof w.TD.createPencil === "function");
+    var btn = q("#pencil-toggle"), canvas = q("#pencil-canvas"), bar = q("#pencil-bar"), board = q(".board"), tb = q(".topbar");
+    out.initial = {btn:!!btn, canvas:!!canvas, bar:!!bar, aria: btn && btn.getAttribute("aria-pressed"),
+      barDisp: bar && w.getComputedStyle(bar).display, pe: canvas && w.getComputedStyle(canvas).pointerEvents,
+      txt: btn && btn.textContent.trim()};
+    if (!btn || !canvas || !bar || !board || !tb){ out.fatal = "missing element"; f.remove(); return out; }
+    var sc = out.scale;
+    function topbarInfo(){
+      var tr = R(tb);
+      var kids = [].slice.call(tb.children).filter(function(k){ var r = R(k); return r.width > 0 && r.height > 0; });
+      var centers = kids.map(function(k){ var r = R(k); return (r.top + r.bottom)/2; });
+      var spread = Math.max.apply(null, centers) - Math.min.apply(null, centers);
+      var maxH = Math.max.apply(null, kids.map(function(k){ return R(k).height; }));
+      var maxR = Math.max.apply(null, kids.map(function(k){ return R(k).right; }));
+      var minL = Math.min.apply(null, kids.map(function(k){ return R(k).left; }));
+      return {h: fx(tr.height), spread: fx(spread), oneLine: spread <= maxH * 0.45 + 0.5,
+        fit: maxR <= tr.right + 1 && minL >= tr.left - 1 && tb.scrollWidth <= tb.clientWidth + 1,
+        kids: kids.map(function(k){ return {t:(k.textContent||"").trim().slice(0,10), w:fx(R(k).width), l:fx(R(k).left), r:fx(R(k).right)}; })};
+    }
+    function barInfo(){
+      var br = R(board), brd = w.getComputedStyle(board);
+      var bd = parseFloat(brd.borderTopWidth) * sc;
+      var bbr = R(bar);
+      var inside = bbr.left >= br.left + bd - 1 && bbr.right <= br.right - bd + 1 && bbr.top >= br.top + bd - 1 && bbr.bottom <= br.bottom - bd + 1;
+      var bk = [].slice.call(bar.children).map(R);
+      var kidsInside = bk.length > 0 && Math.min.apply(null, bk.map(function(k){ return k.left; })) >= bbr.left - 0.5 && Math.max.apply(null, bk.map(function(k){ return k.right; })) <= bbr.right + 0.5;
+      var barKidsInBoard = bk.every(function(k){ return k.right <= br.right - bd + 1 && k.left >= br.left + bd - 1; });
+      var content = [].slice.call(board.children).filter(function(e){ return e !== canvas && e !== bar && !e.classList.contains("stamp"); });
+      var overlaps = [];
+      var contentOver = [];
+      content.forEach(function(e){
+        var r = R(e);
+        if (!(r.width === 0 && r.height === 0)){
+          if (r.right > bbr.left + 1 && r.left < bbr.right - 1 && r.bottom > bbr.top + 1 && r.top < bbr.bottom - 1) overlaps.push((e.className || e.id) + ":" + fx(Math.min(r.bottom, bbr.bottom) - Math.max(r.top, bbr.top)));
+          if (r.bottom > br.bottom - bd + 1 || r.right > br.right - bd + 1 || r.left < br.left + bd - 1 || r.top < br.top + bd - 1) contentOver.push(e.className || e.id);
+        }
+      });
+      return {disp: w.getComputedStyle(bar).display, w:fx(bbr.width), h:fx(bbr.height), inside: inside, kidsInside: kidsInside, barKidsInBoard: barKidsInBoard,
+        scroll:[bar.scrollWidth, bar.clientWidth], noScroll: bar.scrollWidth <= bar.clientWidth + 1,
+        overlaps: overlaps, contentOver: contentOver, padBottom: brd.paddingBottom};
+    }
+    var dragSeq = 0;
+    function dragDraw(){
+      var r = R(canvas);
+      var dy = (dragSeq++ % 4) * r.height * 0.11;
+      var sx = r.left + r.width * 0.28, sy = r.top + r.height * 0.34 + dy;
+      var ex = r.left + r.width * 0.72, ey = r.top + r.height * 0.38 + dy;
+      var CE = w.PointerEvent;
+      var pe = function(t, x, y, b){ return new CE(t, {pointerId: 55, pointerType: "mouse", isPrimary: true, button: 0, buttons: b, clientX: x, clientY: y, bubbles: true, cancelable: true}); };
+      var orig = canvas.setPointerCapture;
+      canvas.setPointerCapture = function(){};
+      try {
+        canvas.dispatchEvent(pe("pointerdown", sx, sy, 1));
+        for (var i = 1; i <= 16; i++) canvas.dispatchEvent(pe("pointermove", sx + (ex - sx) * i / 16, sy + (ey - sy) * i / 16, 1));
+        canvas.dispatchEvent(pe("pointerup", ex, ey, 0));
+      } finally { canvas.setPointerCapture = orig; }
+    }
+    out.topbarOff = topbarInfo();
+    out.off0 = {aria: btn.getAttribute("aria-pressed"), pe: w.getComputedStyle(canvas).pointerEvents, barDisp: w.getComputedStyle(bar).display, mode: board.className};
+    // ON
+    btn.click();
+    await sleep(150);
+    out.on = {aria: btn.getAttribute("aria-pressed"), pe: w.getComputedStyle(canvas).pointerEvents, ta: w.getComputedStyle(canvas).touchAction,
+      barDisp: w.getComputedStyle(bar).display, mode: board.className, topbar: topbarInfo(), bar: barInfo(), canvasBuf:[canvas.width, canvas.height]};
+    // hit test: msg center should be canvas while ON
+    var msg = q("#msg");
+    if (msg){
+      var mr = R(msg), el = d.elementFromPoint((mr.left+mr.right)/2, (mr.top+mr.bottom)/2);
+      out.on.hitMsg = el === canvas ? "canvas" : (el && (el.id || el.className || el.tagName));
+    }
+    // draw via drag
+    dragDraw();
+    await sleep(120);
+    var pxOn = pxCount(w, canvas);
+    out.draw = {px: pxOn};
+    // OFF -> keep strokes
+    btn.click();
+    await sleep(120);
+    var pxOff = pxCount(w, canvas);
+    var ch = q(".choice");
+    var choiceHit = false;
+    if (ch){ var cr = R(ch); var el2 = d.elementFromPoint((cr.left+cr.right)/2, (cr.top+cr.bottom)/2); choiceHit = (el2 === ch || ch.contains(el2)); }
+    out.off = {aria: btn.getAttribute("aria-pressed"), pe: w.getComputedStyle(canvas).pointerEvents, barDisp: w.getComputedStyle(bar).display, mode: board.className,
+      px: pxOff, kept: pxOff === pxOn && pxOn > 0, topbar: topbarInfo(), choiceHit: choiceHit, bar: barInfo()};
+    // undo (ON again, draw twice to check undo reduces)
+    btn.click(); await sleep(100);
+    dragDraw(); await sleep(100);
+    var px2 = pxCount(w, canvas);
+    q("#pencil-undo").click(); await sleep(120);
+    var pxUndo = pxCount(w, canvas);
+    dragDraw(); await sleep(100);
+    q("#pencil-clear").click(); await sleep(120);
+    var pxClear = pxCount(w, canvas);
+    // draw then next problem -> auto clear
+    dragDraw(); await sleep(100);
+    var pxBeforeNext = pxCount(w, canvas);
+    var nx = q("#next");
+    var prevEq = q("#equation") ? q("#equation").textContent : "";
+    if (nx) nx.click();
+    await sleep(200);
+    var pxAfterNext = pxCount(w, canvas);
+    var nextEq = q("#equation") ? q("#equation").textContent : "";
+    out.ops = {pxOn: pxOn, px2: px2, pxUndo: pxUndo, undoWorks: Math.abs(pxUndo - pxOn) <= Math.max(6, pxOn * 0.03) && px2 > pxOn * 1.5,
+      pxClear: pxClear, clearWorks: pxClear === 0,
+      pxBeforeNext: pxBeforeNext, pxAfterNext: pxAfterNext, nextClears: pxBeforeNext > 0 && pxAfterNext === 0,
+      problemChanged: prevEq !== nextEq, afterNextMode: board.className};
+    // final topbar after next (still ON)
+    out.afterNext = {topbar: topbarInfo(), bar: barInfo()};
+    // OFF again for clean
+    btn.click(); await sleep(80);
+    out.finalOff = {aria: btn.getAttribute("aria-pressed"), pe: w.getComputedStyle(canvas).pointerEvents, barDisp: w.getComputedStyle(bar).display};
+    out.errs = out.errs.slice();
+    f.remove();
+    return out;
+  }
+  (async function(){
+    for (var i = 0; i < PAGES.length; i++){
+      for (var j = 0; j < SIZES.length; j++){
+        try {
+          var r = await runOne(PAGES[i], SIZES[j]);
+          results.push(r);
+          document.getElementById("out").textContent = JSON.stringify(results, null, 1) + "\nHARNESS_RUNNING " + results.length + "/" + (PAGES.length*SIZES.length);
+        } catch (e){
+          results.push({page:PAGES[i], size:SIZES[j].id, fatal: String(e && e.message || e)});
+        }
+      }
+    }
+    document.getElementById("out").textContent = JSON.stringify(results, null, 1) + "\nHARNESS_DONE";
+    window.__QA_DONE = true;
+  })();
+})();
+</script>
+</body></html>
