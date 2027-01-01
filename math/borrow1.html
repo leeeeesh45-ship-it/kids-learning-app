@@ -15,15 +15,19 @@
   .visual{--unit:max(12px,1.25cqw);--ugap:max(2px,.2cqw);flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:2cqw;flex-wrap:wrap}
   .visual.hide{display:none}
   /* 수 모형(십진 블록) 통일: 10묶음 막대·낱개 모두 같은 --unit 크기의 둥근 사각 블록. 색만 십의 자리 파랑/일의 자리 장미 */
-  .model{flex:0 0 auto;display:flex;align-items:flex-end;gap:1cqw;background:#fff8ea;border:max(3px,.35cqw) solid #fff;border-radius:2.4cqw;padding:1.2cqw 1.6cqw;box-shadow:0 .4cqw 0 rgba(90,70,50,.12),0 .7cqw 1.4cqw rgba(40,65,75,.14);min-height:max(120px,13cqw)}
+  /* 둥근 네모 트레이: 알약(999px) 곡선이 모서리 블록을 자르지 않게 radius를 화면 비례(16~30px)로 제한, overflow는 열어 둠 */
+  .model{flex:0 0 auto;display:flex;align-items:flex-end;gap:1cqw;background:#fff8ea;border:max(3px,.35cqw) solid #fff;border-radius:max(16px,2cqw);padding:1.2cqw 1.6cqw;box-shadow:0 .4cqw 0 rgba(90,70,50,.12),0 .7cqw 1.4cqw rgba(40,65,75,.14);min-height:max(120px,13cqw);box-sizing:border-box;overflow:visible}
   .model .cap{font-size:max(22px,2cqw);font-weight:900;color:#8a6418;align-self:center}
   .bars{display:flex;gap:max(2px,.28cqw);align-items:flex-end}
   .bar{display:flex;flex-direction:column;gap:var(--ugap);flex:0 0 auto}
   .bar .unit,.model .one{width:var(--unit);height:var(--unit);flex:0 0 auto;border-radius:22%;border:max(2px,.18cqw) solid #fff;box-shadow:inset 0 -.16cqw 0 rgba(0,0,0,.12),inset 0 .14cqw 0 rgba(255,255,255,.42),0 .16cqw .4cqw rgba(40,65,75,.22)}
   .bar .unit{background:#6ab4f5}
   .model .one{background:#ff8fab}
-  /* 낱개 모형: 5개씩 세로 기둥(아래에서 위로 채움), 기둥이 여러 개면 왼쪽부터 */
-  .model .ones{display:flex;flex-direction:column;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start;height:calc(5*var(--unit) + 4*var(--ugap));gap:var(--ugap)}
+  /* 낱개 모형: 1×10 세로 한 줄(아래→위), flex-wrap 없이(nowrap) Safari 폭 계산 버그 차단. 10개를 넘으면 다음 열(.ocol) */
+  .model .ones{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-end;gap:calc(var(--ugap)*1.5)}
+  .model .ones .ocol{position:relative;display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:flex-end;align-items:center;gap:var(--ugap);flex:0 0 auto}
+  /* 5개 지점 구분선: 아래에서 5번째와 6번째 블록 사이(낱개가 6개 이상일 때만 .over5) */
+  .model .ones .ocol.over5::after{content:"";position:absolute;left:50%;translate:-50% 0;pointer-events:none;width:calc(var(--unit) + 8px);height:max(2px,.18cqw);bottom:calc(5*var(--unit) + 4.5*var(--ugap) - max(1px,.09cqw));border-radius:999px;background:rgba(120,85,55,.45);box-shadow:0 0 0 max(1px,.07cqw) rgba(255,255,255,.7)}
   /* 보조 구분색(둘째 묶음): 십의 자리 파랑과 헷갈리지 않게 보라. ghost(빌려올 낱개) 흐림은 그대로 */
   .one.blue{background:#b58cff}.one.ghost{opacity:.25;filter:grayscale(1)}
   .op-sign{flex:0 0 auto;font-size:max(56px,5.6cqw);font-weight:900;color:#d4761f;line-height:1}
@@ -70,7 +74,7 @@
   .aux{white-space:nowrap;font-size:max(22px,2cqw);padding:0 .2cqw}
   .board.vert-board .visual{flex:1 1 60%;min-width:0;flex-wrap:nowrap;gap:1cqw}
   .board.vert-board .equation{flex:0 0 36%}
-  .board.vert-board .model{gap:.5cqw;padding:.8cqw .95cqw;min-height:max(96px,9.5cqw)}
+  .board.vert-board .model{gap:.5cqw;padding:.95cqw 1.1cqw;min-height:max(96px,9.5cqw)}
   .board.vert-board .bars{gap:max(1px,.12cqw)}
   .board.vert-board .op-sign{font-size:max(28px,2.6cqw)}
   .vert.vert-sm{grid-template-columns:max(48px,4.6cqw) repeat(2,max(68px,6.8cqw))}
@@ -163,6 +167,22 @@ function numJosa(n,kind){
   if(kind==="eun")return batchim?"은":"는";
   return batchim?"이에요":"예요";
 }
+/* 낱개 모형 DOM: 1×10 세로 한 줄 + 5개 지점 구분선(6개 이상), 10개를 넘으면 10개씩 다음 열.
+   flex-wrap을 쓰지 않아 iOS Safari의 flex-wrap 내재 폭 계산 버그(2열 낱개가 트레이 밖으로 돌출)를 원천 차단. */
+function onesColsArrHTML(arr){
+  var h='<div class="ones">';
+  for(var c=0;c<arr.length;c+=10){
+    var cnt=Math.min(10,arr.length-c);
+    h+='<div class="ocol'+(cnt>5?' over5':'')+'">';
+    for(var k=0;k<cnt;k++){var cl=arr[c+k];h+='<div class="one'+(cl?' '+cl:'')+'"></div>';}
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+function onesColsHTML(n,cls){
+  var arr=[];for(var i=0;i<n;i++)arr.push(cls||"");
+  return onesColsArrHTML(arr);
+}
 window.__UNIT__ = { activity: "받아내림 (십몇)-(한 자리)", make: 
 function(ri,count){
   var a=ri(11,18),b=ri(a-9,9),ans=a-b;
@@ -234,11 +254,10 @@ function modelHTML(n,cap,ghostOnes){
   var t=Math.floor(n/10),o=n%10,h='<div class="model">';
   if(cap)h+='<span class="cap">'+cap+'</span>';
   h+='<div class="bars">';for(var i=0;i<t;i++)h+='<div class="bar">'+UNIT10+'</div>';h+='</div>';
-  h+='<div class="ones">';
-  for(var j=0;j<o;j++)h+='<div class="one'+(ghostOnes&&j>=o-ghostOnes?' ghost':'')+'"></div>';
-  return h+'</div></div>';
+  var arr=[];for(var j=0;j<o;j++)arr.push(ghostOnes&&j>=o-ghostOnes?'ghost':'');
+  return h+onesColsArrHTML(arr)+'</div>';
 }
-function dotsHTML(n,cls){var h='<div class="model"><div class="ones">';for(var i=0;i<n;i++)h+='<div class="one '+(cls||"")+'"></div>';return h+'</div></div>';}
+function dotsHTML(n,cls){return '<div class="model">'+onesColsHTML(n,cls)+'</div>';}
 function eqHTML(parts,solved){
   return parts.map(function(p){
     if(p==="?"||p==="□")return '<div class="eq-num eq-answer'+(solved?' solved':'')+'">'+(solved?prob.answer:p)+'</div>';
