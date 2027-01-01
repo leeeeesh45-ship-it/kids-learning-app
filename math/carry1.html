@@ -211,7 +211,7 @@ function fitModels(){
     for(var i=0;i<kids.length;i++){
       var r=kids[i].getBoundingClientRect();
       if(r.width===0&&r.height===0)continue;
-      if(r.left<vr.left-.5||r.right>vr.right+.5||r.top<vr.top-.5||r.bottom>vr.bottom+.5){ok=false;break;}
+      if(r.left<vr.left-.05||r.right>vr.right+.05||r.top<vr.top-.05||r.bottom>vr.bottom+.05){ok=false;break;}
     }
     if(ok)break;
     var probe=visualEl.querySelector(".one,.bar .unit");
