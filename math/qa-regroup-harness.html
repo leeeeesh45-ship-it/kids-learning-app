@@ -90,6 +90,7 @@ function readState(win){
   var rb = d.querySelector(".rg-reset");
   var unitOne = v.querySelector(".one");
   var unitBar = v.querySelector(".bar .unit");
+  var cw = function(el){ return el ? parseFloat(win.getComputedStyle(el).width) : null; };
   var msg = d.getElementById("msg");
   var topbar = d.querySelector(".topbar");
   var tkids = topbar ? [].slice.call(topbar.children).filter(function(k){ var r=R(k); return r.width>0&&r.height>0; }) : [];
@@ -99,9 +100,9 @@ function readState(win){
   return {
     msg: msg.textContent,
     sides: ms.map(side),
-    unit: unitOne ? fx(R(unitOne).width) : (unitBar ? fx(R(unitBar).width) : null),
-    unitBar: unitBar ? fx(R(unitBar).width) : null,
-    unitDiff: (unitOne && unitBar) ? fx(Math.abs(R(unitOne).width - R(unitBar).width)) : null,
+    unit: cw(unitOne) !== null ? fx(cw(unitOne)) : (cw(unitBar) !== null ? fx(cw(unitBar)) : null),
+    unitBar: cw(unitBar) !== null ? fx(cw(unitBar)) : null,
+    unitDiff: (unitOne && unitBar) ? fx(Math.abs(cw(unitOne) - cw(unitBar))) : null,
     aux: aux ? {text:aux.textContent.trim(), cls:aux.className, after: (win.getComputedStyle(aux,"::after").content||"") } : null,
     reset: rb ? {cls:rb.className, show:rb.classList.contains("show"), compact:rb.classList.contains("compact"), rect:R(rb)} : null,
     msgRect: msg ? R(msg) : null,
@@ -261,7 +262,19 @@ async function runCase(win, page, a, b, sizeId, errors){
   if(s1.sides[0].ones !== 9) fail("mid left ones expected 9 got " + s1.sides[0].ones);
   if(s1.sides[0].bars !== left0.bars) fail("bundled too early " + s1.sides[0].bars);
   if(page === "carry1"){ if(s1.sides[0].pink !== a) fail("pink count changed "+s1.sides[0].pink); if(s1.sides[0].blue !== 9-a) fail("blue moved "+s1.sides[0].blue); }
-  if(!s1.reset.show) fail("reset button not shown after move");
+  if(nonBundleMoves>0){
+    if(!s1.reset.show) fail("reset button not shown after move");
+    // reset after a partial move → initial state
+    d.querySelector(".rg-reset").click(); await sleep(40);
+    var sr = readState(win);
+    out.partialReset = {onesL:sr.sides[0].ones, barsL:sr.sides[0].bars, onesR:sr.sides[1].ones, resetShown:sr.reset.show, blueR:sr.sides[1].blue};
+    if(sr.sides[0].ones!==left0.ones||sr.sides[1].ones!==right0.ones||sr.reset.show) fail("partial reset wrong "+JSON.stringify(out.partialReset));
+    // redo the moves for the bundle step
+    for(var j=0;j<nonBundleMoves;j++){ dragOne(win, 1, 0, pid++); await sleep(25); }
+    s1 = readState(win); l1 = readLayout(win);
+  } else {
+    if(s1.reset.show) fail("reset shown with no move");
+  }
   if(l1.rbOverlap>0.5) fail("reset button overlaps model "+l1.rbOverlap+" compact="+l1.resetCompact);
   if(l1.overflow>0.05) fail("mid overflow "+l1.overflow);
   if(l1.overlap>0.5) fail("mid overlap "+l1.overlap);
