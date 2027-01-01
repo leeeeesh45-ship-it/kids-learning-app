@@ -35,7 +35,7 @@ async function load(f){
   var page = f.dataset.page;
   for(var attempt=0; attempt<4; attempt++){
     for(var t=0; t<100; t++){
-      try{ if(f.contentDocument && f.contentDocument.querySelector(".board")){ await new Promise(function(r){setTimeout(r,40);}); return true; } }catch(e){}
+      try{ if(f.contentDocument && f.contentDocument.readyState === "complete" && f.contentDocument.querySelector(".board") && f.contentWindow.__UNIT__){ await new Promise(function(r){setTimeout(r,40);}); return true; } }catch(e){}
       await new Promise(function(r){setTimeout(r,100);});
     }
     f.src = page + ".html?qa=" + Date.now() + "&r=" + attempt;
