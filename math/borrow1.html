@@ -117,13 +117,13 @@ window.__UNIT__ = { activity: "받아내림 (십몇)-(한 자리)", make:
 function(ri,count){
   var a=ri(11,18),b=ri(a-9,9),ans=a-b;
   if(count%4===3){ /* 세로셈 자리 칸 맛보기 */
-    return {key:"vp"+a+"-"+b,prompt:"세로셈 맛보기예요. "+a+"-"+b+"는 얼마예요?",
+    return {key:"vp"+a+"-"+b,prompt:"세로셈 맛보기예요. "+a+"-"+b+numJosa(b,"eun")+" 얼마예요?",
       eq:[String(a),"-",String(b),"=","?"],answer:ans,lo:2,hi:9,
       explain:a+"-"+b+"="+ans+numJosa(ans,"ieyo")+"! 세로셈은 13단원에서 본격적으로 해요",
       hint:"10에서 "+b+numJosa(b,"eul")+" 빼고 "+(a-10)+numJosa(a-10,"eul")+" 더해봐요 🔍",range:"세로셈 맛보기 "+a+"-"+b,
-      visual:function(){return '<div class="vert vert-sm"><div></div><div class="vcell tens">1</div><div class="vcell ones">'+(a-10)+'</div>'
+      visual:function(model,dots,solved){return '<div class="vert vert-sm"><div></div><div class="vcell tens">1</div><div class="vcell ones">'+(a-10)+'</div>'
         +'<div class="vcell op">−</div><div class="vcell tens"></div><div class="vcell ones">'+b+'</div>'
-        +'<div class="vline"></div><div></div><div class="vcell ans tens">?</div><div class="vcell ans ones">?</div></div>';}};
+        +'<div class="vline"></div><div></div><div class="vcell ans tens">'+(solved?'':'?')+'</div><div class="vcell ans ones">'+(solved?ans:'?')+'</div></div>';}};
   }
   return {key:"br"+a+"-"+b,prompt:a+"-"+b+numJosa(b,"eul")+" 10에서 빌려 빼봐요",
     eq:[String(a),"-",String(b),"=","(10-"+b+")+"+(a-10),"=","?"],
@@ -197,10 +197,10 @@ function vertHTML(){
     +'</div>';
 }
 function render(solved){
-  visualEl.innerHTML=prob.visual?prob.visual(modelHTML,dotsHTML):"";
+  visualEl.innerHTML=prob.visual?prob.visual(modelHTML,dotsHTML,solved||prob.solved):"";
   visualEl.classList.toggle("hide",!modelOn()||!prob.visual);
   if(prob.vertical){equationEl.innerHTML=vertHTML();bindAux();}
-  else equationEl.innerHTML=eqHTML(prob.eq,solved);
+  else equationEl.innerHTML=eqHTML(prob.eq,solved||prob.solved);
 }
 function bindAux(){
   var cell=document.getElementById("aux-cell");
@@ -229,6 +229,7 @@ function showChoices(){
   });
 }
 function finish(){
+  prob.solved=true;
   stars++;starsEl.textContent="⭐ "+stars;
   stampEl.classList.remove("show");void stampEl.offsetWidth;stampEl.classList.add("show");
   msgEl.textContent=PRAISE[ri(0,PRAISE.length-1)]+" "+prob.explain;
