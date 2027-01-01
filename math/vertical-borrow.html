@@ -313,10 +313,11 @@ modelToggle.addEventListener("click",function(){
 });
 if(auxToggle)auxToggle.addEventListener("click",function(){
   var on=auxToggle.getAttribute("aria-pressed")==="true";
-  auxToggle.setAttribute("aria-pressed",on?"false":"true");
-  auxToggle.textContent=on?"보조 칸 OFF":"보조 칸 ON";
+  var nowOn=!on;
+  auxToggle.setAttribute("aria-pressed",nowOn?"true":"false");
+  auxToggle.textContent=nowOn?"보조 칸 ON":"보조 칸 OFF";
   TD.playSound("tap");
-  if(step===1&&!on){auxDone=true;step=prob.borrow?0:2;msgEl.textContent=prob.borrow?"이제 일의 자리를 계산해요":"이제 십의 자리를 계산해요";showChoices();}
+  if(step===1&&!nowOn){auxDone=true;step=prob.borrow?0:2;msgEl.textContent=prob.borrow?"이제 일의 자리를 계산해요":"이제 십의 자리를 계산해요";showChoices();}
   render(false);
 });
 modelToggle.textContent=modelOn()?"수 모형 ON":"수 모형 OFF";
