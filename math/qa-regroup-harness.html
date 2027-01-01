@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>QA 수 모형 10개 만들기 (임시)</title>
+<style>
+  html,body{margin:0;padding:0;background:#ddd;font-family:monospace}
+  #out{white-space:pre-wrap;font-size:12px;padding:8px}
+  iframe.off{position:absolute;left:-12000px;top:0;border:0;visibility:visible}
+  iframe.shot{position:absolute;left:0;top:0;border:0;display:block}
+</style>
+</head>
+<body>
+<div id="out">loading…</div>
+<script>
+(function(){
+"use strict";
+var Q = new URLSearchParams(location.search);
+var mode = Q.get("mode") || "test";
+var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+function fx(v){ return +(+v).toFixed(2); }
+function R(e){ return e.getBoundingClientRect(); }
+
+function makeIframe(name, w, h, cls, qs){
+  var f = document.createElement("iframe");
+  f.className = cls || "off";
+  f.width = w; f.height = h;
+  f.style.width = w + "px"; f.style.height = h + "px";
+  f.src = name + ".html?qa=" + Date.now() + (qs || "");
+  f.dataset.page = name;
+  document.body.appendChild(f);
+  return f;
+}
+async function load(f){
+  var page = f.dataset.page;
+  for(var attempt=0; attempt<4; attempt++){
+    for(var t=0; t<120; t++){
+      try{ if(f.contentDocument && f.contentDocument.readyState === "complete" && f.contentDocument.querySelector(".board") && f.contentWindow.__UNIT__ && f.contentWindow.TD){ await sleep(40); return true; } }catch(e){}
+      await sleep(100);
+    }
+    f.src = page + ".html?qa=" + Date.now() + "&r=" + attempt;
+  }
+  return false;
+}
+
+/* ---------- forced problems (real page logic/markup 그대로) ---------- */
+function carry1Prob(a,b){
+  var sum=a+b, need=10-a, rest=b-need;
+  return {key:"forced-c"+a+"+"+b, prompt:a+"+"+b+"을 10 만들어 더해봐요",
+    eq:[String(a),"+",String(b),"=","("+a+"+"+need+")+"+rest,"=","?"],
+    answer:sum, lo:11, hi:18, explain:a+"+"+b+"="+sum+"이에요!", hint:a+"에 "+need+"을 더하면 10이에요",
+    range:a+"+"+b,
+    visual:function(model,dots){return dots(a)+'<div class="op-sign">＋</div>'+dots(b,"blue");}};
+}
+function vcarryProb(a,b){
+  var ans=a+b;
+  return {key:"forced-v"+a+"+"+b, vertical:true, a:a, b:b, op:"add", answer:ans,
+    onesAnswer:ans%10, tensAnswer:Math.floor(ans/10),
+    carry:(a%10)+(b%10)>=10, borrow:false,
+    prompt:"세로셈이에요. 일의 자리(장미색)부터 계산해요",
+    explain:a+"＋"+b+"="+ans+"예요!", hint:"일의 자리부터 차근차근 계산해봐요", range:a+"+"+b,
+    visual:function(model){return model(a)+'<div class="op-sign">＋</div>'+model(b);}};
+}
+var CASES = {
+  "carry1": [[8,5],[9,4],[7,6],[2,9],[9,9]],
+  "vertical-carry": [[79,6],[28,15],[89,9],[79,19],[49,49],[18,9],[89,19]]
+};
+function forceProblem(win, page, a, b){
+  var nextBtn = win.document.getElementById("next");
+  win.__UNIT__.make = function(){ return page === "carry1" ? carry1Prob(a,b) : vcarryProb(a,b); };
+  nextBtn.click();
+  return win.document;
+}
+
+/* ---------- state readers ---------- */
+function readState(win){
+  var d = win.document;
+  var v = d.getElementById("visual");
+  var ms = [].slice.call(v.querySelectorAll(".model"));
+  function side(m){
+    var ones = [].slice.call(m.querySelectorAll(".one"));
+    return {bars:m.querySelectorAll(".bar").length,
+      ones:ones.length,
+      pink:ones.filter(function(o){return !o.classList.contains("blue");}).length,
+      blue:ones.filter(function(o){return o.classList.contains("blue");}).length,
+      onesElEmpty: (function(){var oe=m.querySelector(".ones");return !!oe && oe.children.length===0;})(),
+      rect:R(m)};
+  }
+  var aux = d.getElementById("aux-cell");
+  var rb = d.querySelector(".rg-reset");
+  var unitOne = v.querySelector(".one");
+  var unitBar = v.querySelector(".bar .unit");
+  var msg = d.getElementById("msg");
+  var topbar = d.querySelector(".topbar");
+  var tkids = topbar ? [].slice.call(topbar.children).filter(function(k){ var r=R(k); return r.width>0&&r.height>0; }) : [];
+  var centers = tkids.map(function(k){ var r=R(k); return (r.top+r.bottom)/2; });
+  var spread = centers.length ? Math.max.apply(null,centers)-Math.min.apply(null,centers) : 0;
+  var maxH = tkids.length ? Math.max.apply(null,tkids.map(function(k){return R(k).height;})) : 1;
+  return {
+    msg: msg.textContent,
+    sides: ms.map(side),
+    unit: unitOne ? fx(R(unitOne).width) : (unitBar ? fx(R(unitBar).width) : null),
+    unitBar: unitBar ? fx(R(unitBar).width) : null,
+    unitDiff: (unitOne && unitBar) ? fx(Math.abs(R(unitOne).width - R(unitBar).width)) : null,
+    aux: aux ? {text:aux.textContent.trim(), cls:aux.className, after: (win.getComputedStyle(aux,"::after").content||"") } : null,
+    reset: rb ? {cls:rb.className, show:rb.classList.contains("show"), compact:rb.classList.contains("compact"), rect:R(rb)} : null,
+    msgRect: msg ? R(msg) : null,
+    topbarSpread: fx(spread), topbarOneLine: spread <= maxH*0.45+0.5,
+    stars: d.getElementById("stars").textContent.trim(),
+    nextShown: d.getElementById("next").classList.contains("show"),
+    choicesShown: !d.getElementById("choices").classList.contains("hide")
+  };
+}
+function readLayout(win){
+  var d = win.document, v = d.getElementById("visual"), board = d.querySelector(".board");
+  var vr = R(v), br = R(board);
+  var kids = [].slice.call(v.children).filter(function(c){ return !c.classList.contains("rg-reset"); });
+  var ov = -1e9, overlap = 0, inner = -1e9;
+  kids.forEach(function(c){
+    var r = R(c);
+    if(!r.width && !r.height) return;
+    ov = Math.max(ov, vr.left - r.left, r.right - vr.right, vr.top - r.top, r.bottom - vr.bottom);
+    if(c.classList.contains("model")){
+      [].slice.call(c.querySelectorAll(".bar .unit,.one")).forEach(function(u){
+        var ur = R(u);
+        inner = Math.max(inner, r.left - ur.left, ur.right - r.right, r.top - ur.top, ur.bottom - r.bottom);
+      });
+    }
+  });
+  for(var i=0;i<kids.length;i++)for(var j=i+1;j<kids.length;j++){
+    var A=R(kids[i]), B=R(kids[j]);
+    if(!A.width||!B.width) continue;
+    var ix=Math.min(A.right,B.right)-Math.max(A.left,B.left), iy=Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top);
+    if(ix>0.5&&iy>0.5) overlap=Math.max(overlap,Math.min(ix,iy));
+  }
+  var ovBoard = Math.max(br.left - vr.left, vr.right - br.right, br.top - vr.top, vr.bottom - br.bottom);
+  var rb = d.querySelector(".rg-reset");
+  var rbOverlap = 0, rbCompact = false;
+  if(rb && rb.classList.contains("show")){
+    rbCompact = rb.classList.contains("compact");
+    var rr = R(rb);
+    kids.forEach(function(c){
+      if(!c.classList.contains("model")) return;
+      var r = R(c);
+      var ix=Math.min(rr.right,r.right)-Math.max(rr.left,r.left), iy=Math.min(rr.bottom,r.bottom)-Math.max(rr.top,r.top);
+      if(ix>0&&iy>0) rbOverlap=Math.max(rbOverlap,Math.min(ix,iy));
+    });
+  }
+  return {overflow: ov===-1e9?0:fx(ov), modelInner: inner===-1e9?0:fx(inner), overlap: fx(overlap),
+    visToBoard: fx(ovBoard), rbOverlap: fx(rbOverlap), rbCompact: rbCompact,
+    visRect: [fx(vr.left),fx(vr.top),fx(vr.width),fx(vr.height)],
+    unitStyle: v.style.getPropertyValue("--unit") || "",
+    docOverflow: [d.documentElement.scrollWidth, d.documentElement.clientWidth, d.documentElement.scrollHeight, d.documentElement.clientHeight]};
+}
+
+/* ---------- synthetic pointer input ---------- */
+function pe(win, type, x, y, id, buttons){
+  return new win.PointerEvent(type, {pointerId:id, pointerType:"mouse", isPrimary:true, button:0, buttons:buttons, clientX:x, clientY:y, bubbles:true, cancelable:true});
+}
+function centerOf(r){ return [(r.left+r.right)/2, (r.top+r.bottom)/2]; }
+function tapOne(win, sideIdx, id){
+  var d = win.document;
+  var m = d.querySelectorAll("#visual .model")[sideIdx];
+  var ones = m.querySelectorAll(".one");
+  if(!ones.length) return false;
+  var el = ones[ones.length-1];
+  var c = centerOf(R(el));
+  el.dispatchEvent(pe(win, "pointerdown", c[0], c[1], id, 1));
+  win.dispatchEvent(pe(win, "pointerup", c[0], c[1], id, 0));
+  return true;
+}
+function dragOne(win, fromSide, toSide, id, opts){
+  opts = opts || {};
+  var d = win.document;
+  var ms = d.querySelectorAll("#visual .model");
+  var src = ms[fromSide].querySelectorAll(".one");
+  if(!src.length) return {ok:false, why:"no ones"};
+  var el = src[src.length-1];
+  var c = centerOf(R(el));
+  var t = centerOf(R(ms[toSide]));
+  var log = {hoverDuring:false, ghostDuring:false, srcDimmed:false, ghostClass:""};
+  el.dispatchEvent(pe(win, "pointerdown", c[0], c[1], id, 1));
+  var steps = 12;
+  for(var i=1;i<=steps;i++){
+    var x = c[0] + (t[0]-c[0]) * i/steps, y = c[1] + (t[1]-c[1]) * i/steps;
+    if(opts.stopAt !== undefined && i/steps > opts.stopAt){
+      var ex = c[0] + (t[0]-c[0]) * opts.stopAt, ey = c[1] + (t[1]-c[1]) * opts.stopAt;
+      win.dispatchEvent(pe(win, "pointermove", ex, ey, id, 1));
+      break;
+    }
+    win.dispatchEvent(pe(win, "pointermove", x, y, id, 1));
+  }
+  var ghost = d.querySelector(".rg-ghost");
+  log.ghostDuring = !!ghost;
+  log.ghostClass = ghost ? ghost.className : "";
+  log.srcDimmed = el.classList.contains("drag-src") || !!d.querySelector(".one.drag-src");
+  log.hoverDuring = ms[toSide].classList.contains("drop-hover");
+  var upX = t[0], upY = t[1];
+  if(opts.stopAt !== undefined){ upX = c[0] + (t[0]-c[0]) * opts.stopAt; upY = c[1] + (t[1]-c[1]) * opts.stopAt; }
+  if(opts.dropOnSource){ upX = c[0]; upY = c[1]; }
+  win.dispatchEvent(pe(win, "pointerup", upX, upY, id, 0));
+  log.ghostAfter = !!d.querySelector(".rg-ghost");
+  log.hoverAfter = !!d.querySelector(".model.drop-hover");
+  return {ok:true, log:log};
+}
+
+/* ---------- scenario per (page,size,case) ---------- */
+async function runCase(win, page, a, b, sizeId, errors){
+  var out = {page:page, case:a+"+"+b, size:sizeId, fails:[]};
+  function fail(msg){ out.fails.push(msg); }
+  var d = forceProblem(win, page, a, b);
+  await sleep(60);
+  var s0 = readState(win);
+  var l0 = readLayout(win);
+  var left0 = s0.sides[0], right0 = s0.sides[1];
+  out.init = {onesL:left0.ones, barsL:left0.bars, onesR:right0.ones, barsR:right0.bars,
+    pinkL:left0.pink, blueL:left0.blue, pinkR:right0.pink, blueR:right0.blue,
+    resetShown:s0.reset && s0.reset.show, unit:s0.unit, overflow:l0.overflow, visToBoard:l0.visToBoard, overlap:l0.overlap};
+  // sanity on initial counts
+  if(page === "carry1"){
+    if(left0.ones!==a||left0.pink!==a||left0.bars!==0) fail("init left " + JSON.stringify(left0));
+    if(right0.ones!==b||right0.blue!==b||right0.bars!==0) fail("init right " + JSON.stringify(right0));
+  } else {
+    if(left0.bars!==Math.floor(a/10)||left0.ones!==a%10) fail("init left " + JSON.stringify(left0));
+    if(right0.bars!==Math.floor(b/10)||right0.ones!==b%10) fail("init right " + JSON.stringify(right0));
+  }
+  if(l0.overflow>0.05) fail("init overflow "+l0.overflow);
+  if(l0.visToBoard>0.05) fail("init visToBoard "+l0.visToBoard);
+  if(s0.reset && s0.reset.show) fail("init reset visible");
+  if(!s0.topbarOneLine) fail("init topbar spread "+s0.topbarSpread);
+
+  var pid = 31;
+  var need = 10 - left0.ones;           // 오른쪽에서 왼쪽으로 옮겨야 하는 낱개 수
+  var rightOnes = right0.ones;
+  if(need > rightOnes) fail("need>rightOnes " + need + "/" + rightOnes);
+
+  // 1) drag (need-1) ones right→left : should not bundle yet (left ones = 9)
+  var dragLogs = [];
+  var nonBundleMoves = Math.max(0, need-1);
+  for(var i=0;i<nonBundleMoves;i++){
+    var r = dragOne(win, 1, 0, pid++);
+    if(!r.ok){ fail("drag fail " + i); break; }
+    dragLogs.push(r.log);
+    await sleep(30);
+  }
+  out.dragNonBundleCount = nonBundleMoves;
+  if(nonBundleMoves>0){
+    var lg = dragLogs[dragLogs.length-1];
+    out.dragLog = {ghostDuring:lg.ghostDuring, ghostClass:lg.ghostClass, srcDimmed:lg.srcDimmed, hoverDuring:lg.hoverDuring, ghostAfter:lg.ghostAfter, hoverAfter:lg.hoverAfter};
+    if(!lg.ghostDuring) fail("no ghost during drag");
+    if(!lg.hoverDuring) fail("no drop-hover during drag");
+    if(!lg.srcDimmed) fail("source not dimmed during drag");
+    if(lg.ghostAfter) fail("ghost left after drop");
+    if(lg.hoverAfter) fail("drop-hover left after drop");
+    if(lg.ghostClass.indexOf(page === "carry1" ? "blue" : "pink") < 0) fail("ghost color wrong: "+lg.ghostClass);
+  }
+  var s1 = readState(win), l1 = readLayout(win);
+  out.mid = {onesL:s1.sides[0].ones, barsL:s1.sides[0].bars, onesR:s1.sides[1].ones, barsR:s1.sides[1].bars,
+    pinkL:s1.sides[0].pink, blueL:s1.sides[0].blue, pinkR:s1.sides[1].pink, blueR:s1.sides[1].blue,
+    resetShown:s1.reset.show, resetCompact:s1.reset.compact, rbOverlap:l1.rbOverlap, msg:s1.msg};
+  if(s1.sides[0].ones !== 9) fail("mid left ones expected 9 got " + s1.sides[0].ones);
+  if(s1.sides[0].bars !== left0.bars) fail("bundled too early " + s1.sides[0].bars);
+  if(page === "carry1"){ if(s1.sides[0].pink !== a) fail("pink count changed "+s1.sides[0].pink); if(s1.sides[0].blue !== 9-a) fail("blue moved "+s1.sides[0].blue); }
+  if(!s1.reset.show) fail("reset button not shown after move");
+  if(l1.rbOverlap>0.5) fail("reset button overlaps model "+l1.rbOverlap+" compact="+l1.resetCompact);
+  if(l1.overflow>0.05) fail("mid overflow "+l1.overflow);
+  if(l1.overlap>0.5) fail("mid overlap "+l1.overlap);
+
+  // 1-b) drop outside / on source (cancel) with another piece? only if right still has ones after bundle; test now on source model drop
+  var cancelRes = dragOne(win, 0, 1, pid++, {dropOnSource:true});
+  await sleep(30);
+  var s1c = readState(win);
+  out.cancel = {ok: s1c.sides[0].ones === s1.sides[0].ones && s1c.sides[1].ones === s1.sides[1].ones};
+  if(!out.cancel.ok) fail("drop on source changed counts");
+
+  // 2) final TAP on right one → left reaches 10 → bundle
+  var tapOk = tapOne(win, 1, pid++);
+  await sleep(60);
+  var s2 = readState(win), l2 = readLayout(win);
+  var expRightOnes = rightOnes - need;
+  out.bundled = {onesL:s2.sides[0].ones, barsL:s2.sides[0].bars, onesR:s2.sides[1].ones, barsR:s2.sides[1].bars,
+    pinkR:s2.sides[1].pink, blueR:s2.sides[1].blue, msg:s2.msg,
+    auxCls:s2.aux?s2.aux.cls:null, auxAfter:s2.aux?s2.aux.after:null,
+    unit:s2.unit, unitBar:s2.unitBar, unitDiff:s2.unitDiff, overflow:l2.overflow, modelInner:l2.modelInner,
+    overlap:l2.overlap, visToBoard:l2.visToBoard, unitStyle:l2.unitStyle,
+    resetShown:s2.reset.show, resetCompact:s2.reset.compact, rbOverlap:l2.rbOverlap,
+    barNew: !!d.querySelector(".bar.bar-new"), rgBundledClass: !!d.querySelector(".model.rg-bundled"),
+    total: (s2.sides[0].bars+s2.sides[1].bars)*10 + s2.sides[0].ones + s2.sides[1].ones};
+  if(!tapOk) fail("tap failed (no ones to tap)");
+  if(s2.sides[0].ones !== 0) fail("bundle left ones expected 0 got "+s2.sides[0].ones);
+  if(s2.sides[0].bars !== left0.bars + 1) fail("bundle left bars expected "+(left0.bars+1)+" got "+s2.sides[0].bars);
+  if(s2.sides[1].ones !== expRightOnes) fail("right ones expected "+expRightOnes+" got "+s2.sides[1].ones);
+  if(s2.sides[1].bars !== right0.bars) fail("right bars changed");
+  if(out.bundled.total !== a+b) fail("total value mismatch "+out.bundled.total+" vs "+(a+b));
+  if(s2.msg.indexOf("10개가 모여서 10모형 1개로 묶였어요")<0) fail("bundle msg missing: "+s2.msg);
+  if(!out.bundled.rgBundledClass) fail("rg-bundled class missing");
+  if(page === "carry1"){
+    if(s2.sides[1].blue !== expRightOnes) fail("remaining right ones should stay blue: "+JSON.stringify(s2.sides[1]));
+    if(s2.sides[1].bars !== 0) fail("carry1 right should have no bar");
+  }
+  if(page === "vertical-carry"){
+    if(!s2.aux) fail("aux-cell missing");
+    else if(s2.aux.cls.indexOf("bundle-hint")<0) fail("aux bundle-hint missing: "+s2.aux.cls);
+    if(s2.aux && s2.aux.after.indexOf("+1")<0) fail("aux +1 badge missing: "+s2.aux.after);
+  }
+  if(l2.overflow>0.05) fail("bundled overflow "+l2.overflow);
+  if(l2.modelInner>0.05) fail("bundled modelInner "+l2.modelInner);
+  if(l2.overlap>0.5) fail("bundled overlap "+l2.overlap);
+  if(l2.visToBoard>0.05) fail("bundled visToBoard "+l2.visToBoard);
+  if(s2.unitDiff!==null && s2.unitDiff>0.05) fail("unit diff "+s2.unitDiff);
+  if(l2.rbOverlap>0.5) fail("reset overlap after bundle "+l2.rbOverlap+" compact="+l2.resetCompact);
+  if(!s2.reset.show) fail("reset hidden after bundle");
+  if(!s2.topbarOneLine) fail("topbar wrap after bundle spread "+s2.topbarSpread);
+
+  // 3) reset ↺ → back to initial
+  var rb = d.querySelector(".rg-reset");
+  rb.click();
+  await sleep(50);
+  var s3 = readState(win), l3 = readLayout(win);
+  out.reset = {onesL:s3.sides[0].ones, barsL:s3.sides[0].bars, onesR:s3.sides[1].ones, barsR:s3.sides[1].bars,
+    pinkL:s3.sides[0].pink, blueL:s3.sides[0].blue, blueR:s3.sides[1].blue, resetShown:s3.reset.show, msg:s3.msg, auxCls:s3.aux?s3.aux.cls:null, overflow:l3.overflow};
+  if(s3.sides[0].ones!==left0.ones||s3.sides[0].bars!==left0.bars||s3.sides[1].ones!==right0.ones||s3.sides[1].bars!==right0.bars) fail("reset counts wrong "+JSON.stringify(out.reset));
+  if(s3.sides[0].pink!==a||s3.sides[1].blue!==b) fail("reset colors wrong");
+  if(s3.reset.show) fail("reset button still shown after reset");
+  if(s3.msg!==s0.msg) fail("reset msg not restored: "+s3.msg);
+  if(s3.aux && s3.aux.cls.indexOf("bundle-hint")>=0) fail("aux hint after reset");
+
+  // 4) pencil ON → tapping/dragging a one must NOT move it
+  d.getElementById("pencil-toggle").click();
+  await sleep(40);
+  var s4a = readState(win);
+  var tapP = tapOne(win, 1, pid++);
+  var dragP = dragOne(win, 1, 0, pid++);
+  await sleep(40);
+  var s4b = readState(win);
+  out.pencil = {on: d.getElementById("pencil-toggle").getAttribute("aria-pressed"), canvasPE: win.getComputedStyle(d.getElementById("pencil-canvas")).pointerEvents,
+    resetShown:s4b.reset.show, moved:(s4b.sides[0].ones!==s4a.sides[0].ones||s4b.sides[1].ones!==s4a.sides[1].ones)};
+  if(out.pencil.moved) fail("piece moved while pencil ON");
+  if(out.pencil.resetShown) fail("reset button visible while pencil ON");
+  if(out.pencil.canvasPE!=="auto") fail("canvas pointer-events not auto when pencil ON");
+  d.getElementById("pencil-toggle").click();
+  await sleep(40);
+
+  // 5) partial move + model OFF/ON → state persists
+  tapOne(win, 1, pid++);
+  await sleep(40);
+  var s5a = readState(win);
+  d.getElementById("model-toggle").click();
+  await sleep(40);
+  var s5off = d.getElementById("visual").classList.contains("hide");
+  d.getElementById("model-toggle").click();
+  await sleep(40);
+  var s5b = readState(win), l5 = readLayout(win);
+  out.modelToggle = {hiddenOff:s5off, onesL_before:s5a.sides[0].ones, onesL_after:s5b.sides[0].ones, onesR_after:s5b.sides[1].ones,
+    resetShown:s5b.reset.show, overflow:l5.overflow, visToBoard:l5.visToBoard};
+  if(!s5off) fail("visual not hidden with model OFF");
+  if(s5b.sides[0].ones!==s5a.sides[0].ones||s5b.sides[1].ones!==s5a.sides[1].ones) fail("state lost on model toggle");
+  if(l5.overflow>0.05) fail("overflow after model toggle "+l5.overflow);
+  // reset before solve
+  d.querySelector(".rg-reset").click(); await sleep(40);
+
+  // 6) solve normally WITHOUT bundling → answers work
+  var st = readState(win);
+  var ans = (page === "carry1") ? (a+b) : ((a+b)%10);
+  function clickChoice(v){
+    var btns = d.querySelectorAll("#choices .choice");
+    for(var i=0;i<btns.length;i++) if(btns[i].textContent.trim()===String(v)){ btns[i].click(); return true; }
+    return false;
+  }
+  var okChoice = clickChoice(ans);
+  await sleep(60);
+  if(!okChoice) fail("choice "+ans+" not found");
+  var s6 = readState(win);
+  out.solveNoBundle = {afterOnes:{msg:s6.msg, stars:s6.stars, choicesShown:s6.choicesShown, auxCls:s6.aux?s6.aux.cls:null}};
+  if(page === "vertical-carry"){
+    if(s6.aux && s6.aux.cls.indexOf("bundle-hint")>=0) fail("aux hint without bundle");
+    var auxBtn = d.getElementById("aux-cell");
+    if(auxBtn){ auxBtn.click(); await sleep(60); }
+    var okTens = clickChoice(Math.floor((a+b)/10));
+    if(!okTens) fail("tens choice missing");
+    await sleep(80);
+  }
+  var s7 = readState(win);
+  out.solved = {msg:s7.msg, stars:s7.stars, nextShown:s7.nextShown, resetShown:s7.reset&&s7.reset.show, auxCls:s7.aux?s7.aux.cls:null};
+  if(s7.stars!=="⭐ 1") fail("solved stars wrong: "+s7.stars);
+  if(!s7.nextShown) fail("next button not shown");
+  // after finish: tapping a one does nothing (finished) - visual rebuilt? no pieces moved
+  var beforeT = readState(win);
+  tapOne(win, 1, pid++);
+  await sleep(40);
+  var afterT = readState(win);
+  out.afterFinishMoved = (beforeT.sides[0].ones!==afterT.sides[0].ones||beforeT.sides[1].ones!==afterT.sides[1].ones);
+  if(out.afterFinishMoved) fail("piece moved after finish");
+
+  // 7) solve WITH bundling: next problem → bundle → then answer
+  d.getElementById("next").click();
+  await sleep(60);
+  var s8 = readState(win);
+  var need2 = 10 - s8.sides[0].ones;
+  for(var k=0;k<need2;k++){ if(k<need2-1) dragOne(win,1,0,pid++); else tapOne(win,1,pid++); await sleep(25); }
+  await sleep(60);
+  var s9 = readState(win), l9 = readLayout(win);
+  out.bundleThenSolve = {barsL:s9.sides[0].bars, onesL:s9.sides[0].ones, msg:s9.msg, auxCls:s9.aux?s9.aux.cls:null, overflow:l9.overflow, visToBoard:l9.visToBoard};
+  if(l9.overflow>0.05) fail("overflow bundleThenSolve "+l9.overflow);
+  if(page === "vertical-carry" && s9.aux && s9.aux.cls.indexOf("bundle-hint")<0) fail("aux hint missing after 2nd bundle");
+  var ok2 = clickChoice((a+b)%10);
+  await sleep(60);
+  if(page === "vertical-carry"){
+    var auxBtn2 = d.getElementById("aux-cell");
+    if(auxBtn2){ auxBtn2.click(); await sleep(60); }
+  }
+  var s10 = readState(win);
+  out.auxAfterDone = s10.aux ? {cls:s10.aux.cls, text:s10.aux.text} : null;
+  if(page === "vertical-carry" && s10.aux && s10.aux.cls.indexOf("bundle-hint")>=0) fail("aux hint remains after +1 done");
+  clickChoice(page === "carry1" ? (a+b) : Math.floor((a+b)/10));
+  await sleep(80);
+  var s11 = readState(win);
+  out.bundleThenSolveSolved = {stars:s11.stars, nextShown:s11.nextShown, msg:s11.msg};
+  if(s11.stars!=="⭐ 2") fail("second solve stars wrong: "+s11.stars);
+  if(!s11.nextShown) fail("second next not shown");
+
+  // overflow of whole page after solve
+  var lf = readLayout(win);
+  out.finalDocOverflow = lf.docOverflow;
+  if(lf.docOverflow[0] > lf.docOverflow[1] || lf.docOverflow[2] > lf.docOverflow[3]) fail("doc overflow "+JSON.stringify(lf.docOverflow));
+  return out;
+}
+
+async function runAll(){
+  var SIZES = [[1280,800,"1280x800"],[1920,945,"1920x945"],[390,844,"390x844"]];
+  var PAGES = ["carry1","vertical-carry"];
+  var fs = (Q.get("sizes")||"").split(",").filter(Boolean);
+  var fp = (Q.get("pages")||"").split(",").filter(Boolean);
+  if(fs.length) SIZES = SIZES.filter(function(s){return fs.indexOf(s[2])>=0;});
+  if(fp.length) PAGES = PAGES.filter(function(p){return fp.indexOf(p)>=0;});
+  var out = {}, errors = [];
+  for(var si=0; si<SIZES.length; si++){
+    var W=SIZES[si][0], H=SIZES[si][1], SN=SIZES[si][2];
+    out[SN] = {};
+    for(var pi=0; pi<PAGES.length; pi++){
+      var page = PAGES[pi];
+      out[SN][page] = [];
+      var cs = CASES[page];
+      for(var ci=0; ci<cs.length; ci++){
+        var f = makeIframe(page, W, H, "off");
+        try{
+          var loaded = await load(f);
+          if(!loaded){ out[SN][page].push({case:cs[ci].join("+"), fatal:"iframe load failed"}); f.remove(); continue; }
+          var win = f.contentWindow, doc = f.contentDocument;
+          if(SN === "390x844"){ doc.body.classList.add("allow-portrait"); win.dispatchEvent(new Event("resize")); await sleep(80); }
+          (function(win, page, SN){
+            win.addEventListener("error", function(e){ errors.push(page+"@"+SN+": "+(e.message||e.error)); });
+            win.addEventListener("unhandledrejection", function(e){ errors.push(page+"@"+SN+" rej: "+(e.reason&&e.reason.message||e.reason)); });
+            var oe = win.console.error;
+            win.console.error = function(){ errors.push(page+"@"+SN+" console.error: "+[].slice.call(arguments).join(" ")); oe.apply(win.console, arguments); };
+          })(win, page, SN);
+          var res = await runCase(win, page, cs[ci][0], cs[ci][1], SN, errors);
+          out[SN][page].push(res);
+        }catch(err){
+          out[SN][page].push({case:cs[ci].join("+"), fatal:String(err && err.stack || err)});
+        }
+        f.remove();
+        document.getElementById("out").textContent = "progress " + SN + " " + page + " " + cs[ci].join("+");
+        await sleep(10);
+      }
+    }
+  }
+  window.__QA__ = {out:out, errors:errors};
+  document.getElementById("out").textContent = "QA_DONE";
+}
+
+/* ---------- mode: shot ---------- */
+async function shotMode(){
+  var page = Q.get("page") || "carry1";
+  var W = +(Q.get("w") || 1280), H = +(Q.get("h") || 800);
+  var a = +(Q.get("a") || (page === "carry1" ? 8 : 79));
+  var b = +(Q.get("b") || (page === "carry1" ? 5 : 6));
+  var moves = +(Q.get("moves") || 0);      // drag moves (right→left)
+  var tapLast = Q.get("tap") === "1";
+  var f = makeIframe(page, W, H, "shot");
+  var loaded = await load(f);
+  if(!loaded){ document.getElementById("out").textContent = "SHOT_LOADFAIL"; return; }
+  var win = f.contentWindow, doc = f.contentDocument;
+  if(W === 390){ doc.body.classList.add("allow-portrait"); win.dispatchEvent(new Event("resize")); await sleep(100); }
+  forceProblem(win, page, a, b);
+  await sleep(80);
+  var pid = 71;
+  for(var i=0;i<moves;i++){ dragOne(win, 1, 0, pid++); await sleep(30); }
+  if(tapLast){ tapOne(win, 1, pid++); }
+  var wait = +(Q.get("wait") || 0);
+  if(wait) await sleep(wait);
+  document.getElementById("out").style.display = "none";
+  window.__SHOT__ = {state: readState(win), layout: readLayout(win)};
+  document.title = "SHOT_READY";
+  document.getElementById("out").textContent = "SHOT_READY " + JSON.stringify(window.__SHOT__);
+}
+
+if(mode === "test") runAll();
+else shotMode();
+})();
+</script>
+</body>
+</html>

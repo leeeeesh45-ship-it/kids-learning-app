@@ -542,7 +542,8 @@ function rgEndDrag(e,cancelled){
   rgHover(-1);
   if(cancelled)return;
   if(!d.moved){doMove(d.side,1-d.side);return;}
-  if(d.target>=0&&d.target!==d.side)doMove(d.side,d.target);
+  var tgt=(e&&e.clientX!=null)?rgTargetAt(e.clientX,e.clientY,d.side):d.target;
+  if(tgt>=0&&tgt!==d.side)doMove(d.side,tgt);
 }
 window.addEventListener("pointerup",function(e){rgEndDrag(e,false);});
 window.addEventListener("pointercancel",function(e){rgEndDrag(e,true);});
