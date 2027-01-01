@@ -44,8 +44,8 @@ async function load(f){
 }
 
 /* ---------- forced problems (real page markup/model builder 그대로) ---------- */
-function plainProb(key, answer, lo, hi, visual, prompt){
-  return {key:key, prompt:prompt||"테스트 문제예요", eq:[String(answer),"+","□","=","?"], answer:answer, lo:lo, hi:hi,
+function plainProb(key, answer, lo, hi, visual, prompt, eq){
+  return {key:key, prompt:prompt||"테스트 문제예요", eq:eq||[String(answer),"+","□","=","?"], answer:answer, lo:lo, hi:hi,
     explain:"테스트예요!", hint:"테스트 힌트", range:key, visual:visual};
 }
 function vertProb(key, a, b, op){
@@ -106,6 +106,16 @@ function forceVisual(win, page, c){
     var parts = c.split(page==="vertical-carry"?"+":"-");
     prob = vertProb("force-"+page+"-"+c, +parts[0], +parts[1], page==="vertical-carry"?"add":"sub");
     prob.visual = vis;
+  } else if(page==="carry1"){
+    var cp=c.split("+"), ca=+cp[0], cb=+cp[1], cn=10-ca, cr=cb-cn;
+    prob = plainProb("force-"+page+"-"+c, ca+cb, 11, 18, vis,
+      ca+"+"+cb+"을 10 만들어 더해봐요",
+      [String(ca),"+",String(cb),"=("+ca+"+"+cn+")+"+cr,"=","?"]);
+  } else if(page==="borrow1"){
+    var bp=c.split("-"), ba=+bp[0], bb=+bp[1];
+    prob = plainProb("force-"+page+"-"+c, ba-bb, 2, 9, vis,
+      ba+"-"+bb+"을 10에서 빌려 빼봐요",
+      [String(ba),"-",String(bb),"=(10-"+bb+")+"+(ba-10),"=","?"]);
   } else {
     prob = plainProb("force-"+page+"-"+c, 7, 0, 9, vis);
   }
