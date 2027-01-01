@@ -180,7 +180,6 @@ function readMetrics(win){
       }
       return {n:cn.length, over5:c.classList.contains("over5"), w:fx(cr.width), h:fx(cr.height), spreadX:spreadX, line:line};
     });
-    var unit = win.getComputedStyle(v).getPropertyValue("--unit") || "";
     var barUnit = m.querySelector(".bar .unit"), oneEl = m.querySelector(".one");
     var cw = function(el){ return el ? parseFloat(win.getComputedStyle(el).width) : null; };
     out.push({
@@ -204,7 +203,7 @@ function readMetrics(win){
   });
   var dOver = [d.documentElement.scrollWidth, d.documentElement.clientWidth, d.documentElement.scrollHeight, d.documentElement.clientHeight];
   return {models: out, overflow: ov===-1e9?0:fx(ov), doc: dOver,
-    visualRect: [fx(vr.left),fx(vr.top),fx(vr.width),fx(vr.height)], unitVar: unit};
+    visualRect: [fx(vr.left),fx(vr.top),fx(vr.width),fx(vr.height)], unitVar: win.getComputedStyle(v).getPropertyValue("--unit") || ""};
 }
 
 /* ---------- pointer helpers (drag / tap) ---------- */
