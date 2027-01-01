@@ -257,6 +257,10 @@ function runPage(win, page){
 /* ---------- mode: test ---------- */
 async function runAll(){
   var SIZES = [[1280,800,"1280x800"],[1920,945,"1920x945"],[390,844,"390x844"]];
+  var fs = (Q.get("sizes")||"").split(",").filter(Boolean);
+  var fp = (Q.get("pages")||"").split(",").filter(Boolean);
+  if(fs.length) SIZES = SIZES.filter(function(s){return fs.indexOf(s[2])>=0;});
+  if(fp.length) PAGES = PAGES.filter(function(p){return fp.indexOf(p)>=0;});
   var out = {};
   var errors = [];
   for(var si=0; si<SIZES.length; si++){
@@ -288,7 +292,7 @@ async function runAll(){
     }
   }
   window.__QA__ = {out:out, errors:errors};
-  document.getElementById("out").textContent = "QA_DONE\n" + JSON.stringify(window.__QA__, null, 1);
+  document.getElementById("out").textContent = "QA_DONE";
 }
 
 /* ---------- mode: shot ---------- */
