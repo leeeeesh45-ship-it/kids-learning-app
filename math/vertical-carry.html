@@ -497,7 +497,7 @@ function rgAfterBundle(to){
   rg.prevMsg=msgEl.textContent;
   /* 묶기 완료 → 십의 자리 올림(+1) 칸에 반짝임 힌트(보조 칸 ON이고 아직 +1을 안 적었을 때) */
   rg.bundleMsg="🎉 10개가 모여서 10모형 1개로 묶였어요!";
-  if(prob.carry&&auxOn()&&!auxDone)rg.bundleMsg+=(step===0?" 일의 자리를 구한 뒤 올림 칸에 +1을 적어요":" 십의 자리 올림 칸에 +1을 적어요");
+  if(prob.carry&&auxOn()&&!auxDone)rg.bundleMsg+=" 올림 칸 +1!";
   msgEl.textContent=rg.bundleMsg;
   TD.playSound("correct");
 }
