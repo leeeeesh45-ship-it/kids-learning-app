@@ -57,13 +57,20 @@ function vertProb(key, a, b, op){
     explain:"테스트예요!", hint:"테스트 힌트", range:key,
     visual:function(model){return model(a)+'<div class="op-sign">'+(op==="add"?"＋":"−")+'</div>'+model(b);}};
 }
+function hOnes(n, cls){
+  var arr=[];for(var i=0;i<n;i++)arr.push(cls||"");
+  var h='<div class="ones">';
+  for(var c=0;c<arr.length;c+=10){ var cnt=Math.min(10,arr.length-c); h+='<div class="ocol'+(cnt>5?' over5':'')+'">';
+    for(var k=0;k<cnt;k++){var cl=arr[c+k]; h+='<div class="one'+(cl?' '+cl:'')+'"></div>';} h+='</div>'; }
+  return h+'</div>';
+}
 var PROBS = {
   bundle10: function(c){
     if(c==="bundle7"){ // 7단원 낱개 10개 묶기 화면: 10개 + 파랑 3개 + 20
-      return function(model){return model(20)+'<div class="model">'+onesColsHTML(10)+'</div>'+'<div class="model">'+onesColsHTML(3,"blue")+'</div>';};
+      return function(model){return model(20)+'<div class="model">'+hOnes(10)+'</div>'+'<div class="model">'+hOnes(3,"blue")+'</div>';};
     }
     if(c==="bundle10"){ // 10개 정확히
-      return function(model){return model(30)+'<div class="model">'+onesColsHTML(10)+'</div>';};
+      return function(model){return model(30)+'<div class="model">'+hOnes(10)+'</div>';};
     }
     var n=+c; return function(model){return model(n);};
   },
