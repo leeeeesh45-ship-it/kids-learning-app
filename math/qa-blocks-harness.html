@@ -201,7 +201,7 @@ function runPage(win, page){
   var cases, vert = VERT[page];
   var fails = [], worst = {overflow:-1e9, modelInner:-1e9, overlap:-1e9, ovBoard:-1e9, spread:-1e9, barOneDiff:-1e9};
   var minRatio = 1e9, maxRatio = -1e9, shrunkCount = 0, count = 0;
-  var ratioLabel = "", unitSample = null;
+  var minRatioLabel = "", maxRatioLabel = "", unitSample = null;
   function record(m){
     count++;
     if(!m || m.err){ fails.push(String(m && m.label)+":"+(m && m.err)); return; }
