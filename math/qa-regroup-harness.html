@@ -333,7 +333,8 @@ async function runCase(win, page, a, b, sizeId, errors){
   out.reset = {onesL:s3.sides[0].ones, barsL:s3.sides[0].bars, onesR:s3.sides[1].ones, barsR:s3.sides[1].bars,
     pinkL:s3.sides[0].pink, blueL:s3.sides[0].blue, blueR:s3.sides[1].blue, resetShown:s3.reset.show, msg:s3.msg, auxCls:s3.aux?s3.aux.cls:null, overflow:l3.overflow};
   if(s3.sides[0].ones!==left0.ones||s3.sides[0].bars!==left0.bars||s3.sides[1].ones!==right0.ones||s3.sides[1].bars!==right0.bars) fail("reset counts wrong "+JSON.stringify(out.reset));
-  if(s3.sides[0].pink!==a||s3.sides[1].blue!==b) fail("reset colors wrong");
+  if(page === "carry1"){ if(s3.sides[0].pink!==a||s3.sides[1].blue!==b) fail("reset colors wrong"); }
+  else { if(s3.sides[0].pink!==a%10||s3.sides[1].pink!==b%10||s3.sides[1].blue!==0) fail("reset colors wrong"); }
   if(s3.reset.show) fail("reset button still shown after reset");
   if(s3.msg!==s0.msg) fail("reset msg not restored: "+s3.msg);
   if(s3.aux && s3.aux.cls.indexOf("bundle-hint")>=0) fail("aux hint after reset");
