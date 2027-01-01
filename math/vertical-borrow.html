@@ -59,6 +59,21 @@
   .board.vert-board .visual{flex:1 1 48%}
   .board.vert-board .equation{flex:1 1 42%}
   .big-action{min-height:max(72px,6.4cqw);padding:.4cqw 3cqw;border-radius:999px;cursor:pointer;border:max(4px,.4cqw) solid #fff;background:linear-gradient(180deg,#ffb84d,#f08c1e);color:#fff;font-family:inherit;font-size:max(30px,2.9cqw);font-weight:900;box-shadow:0 .45cqw 0 rgba(160,90,20,.3),0 .8cqw 1.8cqw rgba(40,65,75,.18)}
+  /* QA 수정: 탑바 한 줄 고정·보조 칸 한 줄·세로셈 수 모형 축소 */
+  .topbar{flex-wrap:nowrap;gap:1cqw}
+  .title-pill{white-space:nowrap;font-size:max(26px,2.6cqw);padding:.5cqw 2cqw}
+  .home-btn{white-space:nowrap}
+  .aux{white-space:nowrap;font-size:max(22px,2cqw);padding:0 .2cqw}
+  .board.vert-board .visual{flex:1 1 60%;min-width:0;flex-wrap:nowrap;gap:1cqw}
+  .board.vert-board .equation{flex:0 0 36%}
+  .board.vert-board .model{gap:.6cqw;padding:.9cqw 1.1cqw;min-height:max(96px,9.5cqw)}
+  .board.vert-board .bars{gap:.3cqw}
+  .board.vert-board .bar{width:max(14px,1.1cqw);height:max(72px,7.5cqw)}
+  .board.vert-board .ones{gap:.3cqw}
+  .board.vert-board .one{width:max(18px,1.6cqw);height:max(18px,1.6cqw)}
+  .board.vert-board .op-sign{font-size:max(36px,3.5cqw)}
+  .vert.vert-sm{grid-template-columns:max(48px,4.6cqw) repeat(2,max(68px,6.8cqw))}
+  .vert.vert-sm .vcell{min-height:max(54px,5.4cqw);font-size:max(42px,4.4cqw)}
 </style>
 </head>
 <body>
@@ -66,7 +81,7 @@
   <main class="content">
     <div class="topbar">
       <a class="home-btn" href="index.html">◀ 수학 메뉴</a>
-      <span class="title-pill">⬇️ 받아내림 두 자리 뺄셈</span>
+      <span class="title-pill">⬇️ 받아내림 뺄셈</span>
       <span class="spacer"></span>
       <button type="button" class="pill-btn tog" id="model-toggle" aria-pressed="true">수 모형 ON</button>
       <button type="button" class="pill-btn tog" id="aux-toggle" aria-pressed="true">보조 칸 ON</button>
@@ -90,6 +105,14 @@
 <script src="../shared/strawberry.js?v=20261231g"></script>
 <script src="../shared/app.js?v=20261231g"></script>
 <script>
+/* 숫자 조사·서술어: 끝자리 받침(0영·1일·3삼·6육·7칠·8팔) 유무로 선택 */
+function numJosa(n,kind){
+  var batchim=[0,1,3,6,7,8].indexOf(Math.abs(n)%10)>=0;
+  if(kind==="i")return batchim?"이":"가";
+  if(kind==="eul")return batchim?"을":"를";
+  if(kind==="eun")return batchim?"은":"는";
+  return batchim?"이에요":"예요";
+}
 window.__UNIT__ = { activity: "받아내림 있는 두 자리 뺄셈 세로셈", make: function(ri,count){var UNIT_TYPES=[function(ri){var t=ri(2,9),o=ri(0,8);return[t*10+o,ri(o+1,9),"sub"];},function(ri){var t=ri(3,9),o=ri(0,8);return[t*10+o,ri(1,t-2)*10+ri(o+1,9),"sub"];},function(ri){var t=ri(3,9);return[t*10,ri(1,t-2)*10+ri(1,9),"sub"];}];return (function(ri,count){
   var type=count%UNIT_TYPES.length, a,b,op;
   var gen=UNIT_TYPES[type](ri); a=gen[0]; b=gen[1]; op=gen[2];
@@ -99,7 +122,7 @@ window.__UNIT__ = { activity: "받아내림 있는 두 자리 뺄셈 세로셈",
   return {key:"v"+type+":"+a+op+b,vertical:true,a:a,b:b,op:op,answer:ans,
     onesAnswer:ans%10,tensAnswer:Math.floor(ans/10),carry:carry,borrow:borrow,
     prompt:"세로셈이에요. 일의 자리(장미색)부터 계산해요",
-    explain:a+(op==="add"?"＋":"−")+b+"="+ans+"이에요!",
+    explain:a+(op==="add"?"＋":"−")+b+"="+ans+numJosa(ans,"ieyo")+"!",
     hint:"일의 자리부터 차근차근 계산해봐요 🔍",range:a+(op==="add"?"+":"-")+b,
     visual:function(model){return model(a)+'<div class="op-sign">'+(op==="add"?"＋":"−")+'</div>'+model(b);}};
 })(ri,count);} };

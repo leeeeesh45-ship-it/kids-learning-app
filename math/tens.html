@@ -59,6 +59,21 @@
   .board.vert-board .visual{flex:1 1 48%}
   .board.vert-board .equation{flex:1 1 42%}
   .big-action{min-height:max(72px,6.4cqw);padding:.4cqw 3cqw;border-radius:999px;cursor:pointer;border:max(4px,.4cqw) solid #fff;background:linear-gradient(180deg,#ffb84d,#f08c1e);color:#fff;font-family:inherit;font-size:max(30px,2.9cqw);font-weight:900;box-shadow:0 .45cqw 0 rgba(160,90,20,.3),0 .8cqw 1.8cqw rgba(40,65,75,.18)}
+  /* QA 수정: 탑바 한 줄 고정·보조 칸 한 줄·세로셈 수 모형 축소 */
+  .topbar{flex-wrap:nowrap;gap:1cqw}
+  .title-pill{white-space:nowrap;font-size:max(26px,2.6cqw);padding:.5cqw 2cqw}
+  .home-btn{white-space:nowrap}
+  .aux{white-space:nowrap;font-size:max(22px,2cqw);padding:0 .2cqw}
+  .board.vert-board .visual{flex:1 1 60%;min-width:0;flex-wrap:nowrap;gap:1cqw}
+  .board.vert-board .equation{flex:0 0 36%}
+  .board.vert-board .model{gap:.6cqw;padding:.9cqw 1.1cqw;min-height:max(96px,9.5cqw)}
+  .board.vert-board .bars{gap:.3cqw}
+  .board.vert-board .bar{width:max(14px,1.1cqw);height:max(72px,7.5cqw)}
+  .board.vert-board .ones{gap:.3cqw}
+  .board.vert-board .one{width:max(18px,1.6cqw);height:max(18px,1.6cqw)}
+  .board.vert-board .op-sign{font-size:max(36px,3.5cqw)}
+  .vert.vert-sm{grid-template-columns:max(48px,4.6cqw) repeat(2,max(68px,6.8cqw))}
+  .vert.vert-sm .vcell{min-height:max(54px,5.4cqw);font-size:max(42px,4.4cqw)}
 </style>
 </head>
 <body>
@@ -90,30 +105,38 @@
 <script src="../shared/strawberry.js?v=20261231g"></script>
 <script src="../shared/app.js?v=20261231g"></script>
 <script>
+/* 숫자 조사·서술어: 끝자리 받침(0영·1일·3삼·6육·7칠·8팔) 유무로 선택 */
+function numJosa(n,kind){
+  var batchim=[0,1,3,6,7,8].indexOf(Math.abs(n)%10)>=0;
+  if(kind==="i")return batchim?"이":"가";
+  if(kind==="eul")return batchim?"을":"를";
+  if(kind==="eun")return batchim?"은":"는";
+  return batchim?"이에요":"예요";
+}
 window.__UNIT__ = { activity: "몇십과 10의 보수", make: 
 function(ri,count){
   var type=count%5;
   if(type===0){var s=ri(1,6)*10;
     return {key:"seq"+s,prompt:"몇십 순서예요. 다음 수는 무엇이에요?",
-      eq:[String(s),String(s+10),String(s+20),"?"],answer:s+30,lo:10,hi:90,
+      eq:[String(s),String(s+10),String(s+20),"?"],answer:s+30,lo:10,hi:90,pool:[10,20,30,40,50,60,70,80,90],
       explain:s+", "+(s+10)+", "+(s+20)+", "+(s+30)+" 순서예요!",hint:"10씩 커져요 🔍",range:"몇십 순서",
       visual:function(model){return model(s+20);}};}
   if(type===1){var a=ri(1,9)*10,b=ri(1,9)*10;if(a===b)b=a===90?80:a+10;
-    return {key:"cmp"+a+"-"+b,prompt:"어느 수가 더 커요?",eq:[String(a),"?",String(b)],
-      answer:Math.max(a,b),lo:10,hi:90,explain:Math.max(a,b)+"가 더 커요!",hint:"10묶음이 많은 쪽이 커요 🔍",range:"몇십 비교",
+    return {key:"cmp"+a+"-"+b,prompt:"어느 수가 더 커요?",eq:[String(a),"?",String(b)],eqSolved:[String(a),a>b?">":"<",String(b)],pool:[10,20,30,40,50,60,70,80,90],
+      answer:Math.max(a,b),lo:10,hi:90,explain:Math.max(a,b)+numJosa(Math.max(a,b),"i")+" 더 커요!",hint:"10묶음이 많은 쪽이 커요 🔍",range:"몇십 비교",
       visual:function(model){return model(a)+'<div class="op-sign">?</div>'+model(b);}};}
   if(type===2){var x=ri(1,9);
-    return {key:"10plus"+x,prompt:"10에 몇을 더하면 "+(10+x)+"이 돼요?",eq:["10","+","□","=",String(10+x)],
-      answer:x,lo:1,hi:9,explain:"10+"+x+"="+(10+x)+"이에요!",hint:"낱개 개수를 봐요 🔍",range:"10+□",
+    return {key:"10plus"+x,prompt:"10에 몇을 더하면 "+(10+x)+numJosa(10+x,"i")+" 돼요?",eq:["10","+","□","=",String(10+x)],
+      answer:x,lo:1,hi:9,explain:"10+"+x+"="+(10+x)+numJosa(10+x,"ieyo")+"!",hint:"낱개 개수를 봐요 🔍",range:"10+□",
       visual:function(model){return model(10+x);}};}
   if(type===3){var t=ri(2,8)*10,y=ri(1,9);
-    return {key:"tens1"+t+"+"+y,prompt:t+"에 "+y+"을 더하면 얼마예요?",eq:[String(t),"+",String(y),"=","?"],
-      answer:t+y,lo:10,hi:99,explain:t+"+"+y+"="+(t+y)+"이에요!",hint:"십의 자리는 그대로, 낱개만 늘어요 🔍",range:"몇십+한 자리",
+    return {key:"tens1"+t+"+"+y,prompt:t+"에 "+y+numJosa(y,"eul")+" 더하면 얼마예요?",eq:[String(t),"+",String(y),"=","?"],
+      answer:t+y,lo:10,hi:99,explain:t+"+"+y+"="+(t+y)+numJosa(t+y,"ieyo")+"!",hint:"십의 자리는 그대로, 낱개만 늘어요 🔍",range:"몇십+한 자리",
       visual:function(model){return model(t)+'<div class="op-sign">＋</div>'+model(y);}};}
   var z=ri(1,9);
   return {key:"make10-"+z,prompt:z+"에 몇을 더하면 10이 돼요?",eq:[String(z),"+","□","=","10"],
-    answer:10-z,lo:1,hi:9,explain:z+"+"+(10-z)+"=10이에요!",hint:"10이 되는 짝꿍 수를 찾아봐요 🔍",range:"10의 보수",
-    visual:function(model,dots){return dots(z)+'<div class="op-sign">＋</div>'+dots(10-z,"blue");}};
+    answer:10-z,lo:1,hi:9,explain:z+"+"+(10-z)+"=10"+numJosa(10,"ieyo")+"!",hint:"10이 되는 짝꿍 수를 찾아봐요 🔍",range:"10의 보수",
+    visual:function(model,dots){return dots(z)+'<div class="op-sign">＋</div><div class="model"><span class="cap">?</span></div>';}};
 }
  };
 </script>
@@ -184,7 +207,7 @@ function render(solved){
   visualEl.innerHTML=prob.visual?prob.visual(modelHTML,dotsHTML):"";
   visualEl.classList.toggle("hide",!modelOn()||!prob.visual);
   if(prob.vertical){equationEl.innerHTML=vertHTML();bindAux();}
-  else equationEl.innerHTML=eqHTML(prob.eq,solved);
+  else equationEl.innerHTML=eqHTML(solved&&prob.eqSolved?prob.eqSolved:prob.eq,solved);
 }
 function bindAux(){
   var cell=document.getElementById("aux-cell");
@@ -206,7 +229,7 @@ function showChoices(){
   var ans=currentAnswer();
   var lo=prob.vertical?0:(prob.lo!==undefined?prob.lo:0);
   var hi=prob.vertical?9:(prob.hi!==undefined?prob.hi:99);
-  five(ans,lo,hi).forEach(function(v){
+  (prob.pool?shuffle(shuffle(prob.pool.filter(function(n){return n!==ans;})).slice(0,4).concat(ans)):five(ans,lo,hi)).forEach(function(v){
     var btn=document.createElement("button");btn.type="button";btn.className="choice";btn.textContent=String(v);
     btn.addEventListener("click",function(){choose(v,btn);});
     choicesEl.appendChild(btn);
